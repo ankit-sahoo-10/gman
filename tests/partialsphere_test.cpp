@@ -25,20 +25,23 @@
  * Sphere 1 -0.5 1 360, and checks a geometric consequence only the
  * correct GMANSphere::getLocation zmin/zmax parameterization produces.
  *
- * With Sides 1 (single-sided), gman::faceVisible keeps a face
- * whose geometric normal has a positive dot product with the (eye-at-
- * origin) view vector to its centroid -- for this sphere (radius 1,
- * centred at world z=5) that works out to "keep the face where 1 + 5*z >
- * 0," i.e. z > -0.2, regardless of which of a point's two z branches
- * (+-sqrt(radius^2-r^2)) is nearer the camera. zmin=-0.5 removes the mesh
- * entirely for z in [-1,-0.5); what survives culling is not a filled
- * disk but three concentric bands along any radius from the silhouette's
- * centre: a small lit cap at the very centre (the surviving z close to
- * the pole, zmax=1, projects to r near 0), a wide background gap (most
- * of the mid-radius mesh is either absent from the shape entirely or
- * fails the z>-0.2 cull), and a thin lit ring near the true outer edge.
- * A full sphere (zmin=-radius) at the same settings has no such gap --
- * it renders a solid filled disk, verified below as the differential
+ * With Sides 1 (single-sided), gman::faceVisible keeps a face whose
+ * geometric normal has a positive dot product with the (eye-at-origin) view
+ * vector to its centroid. GMANFace::calcNormal winds inward, so for this
+ * sphere (radius 1, centred at world z=5) a face at local height z is kept
+ * where -(1 + 5*z) > 0, i.e. z < -0.2: the faces on the camera's side of the
+ * horizon, which is the latitude of the silhouette. Every face at z >= -0.2,
+ * the far hemisphere included, is culled, and so is the far pole's fan of
+ * degenerate faces at zmax=1.
+ *
+ * zmin=-0.5 removes the mesh entirely for z in [-1,-0.5), the near cap, so
+ * only the strip z in [-0.5,-0.2) survives culling: a thin lit ring from
+ * the strip's open rim (about 46px from the centre) out to the silhouette
+ * (about 49px). Inside it a ray passes through the open near hole and meets
+ * only the back-facing inside of the far hemisphere, so the image is
+ * background from the very centre out to the ring. A full sphere
+ * (zmin=-radius) at the same settings has no such gap -- the near cap fills
+ * it -- and renders a solid filled disk, verified below as the differential
  * control.
  *
  * Revert check (verified by actually reverting, not asserted): restoring
@@ -115,19 +118,20 @@ void testAsymmetricPartialSphere(const std::string& gman, const std::string& rib
   // projection of the sphere's own polar axis.
   uint32_t cx = partial.width / 2, cy = partial.height / 2;
 
-  check(differsFromBackground(partial, cx, cy), "partial sphere: the very centre (the surviving cap near zmax's "
-                                                "pole) is lit, not background");
+  check(!differsFromBackground(partial, cx, cy), "partial sphere: the very centre is background -- the far pole's "
+                                                 "fan culls like its neighbours and the centre sees the back-facing "
+                                                 "inside of the far hemisphere");
 
   // Mid-radius: well inside the true silhouette edge (~49px at this
   // fov/format/distance, see silhouette_test.cpp's formula) and well
-  // outside the small central cap -- squarely in the background gap
-  // zmin=-0.5 opens up.
+  // inside the ring's inner rim -- squarely in the background gap zmin=-0.5
+  // opens up.
   check(!differsFromBackground(partial, cx + 20, cy), "partial sphere: a mid-radius sample (r=20px) is background -- "
                                                       "inside the gap the missing near cap leaves");
   check(!differsFromBackground(partial, cx + 35, cy), "partial sphere: a mid-radius sample (r=35px) is background -- "
                                                       "still inside the gap");
 
-  // Near the true outer edge, the thin surviving ring should still show.
+  // Near the true outer edge, the thin ring the near strip leaves still shows.
   check(differsFromBackground(partial, cx + 49, cy), "partial sphere: a near-edge sample (r=49px) is lit -- the thin "
                                                      "ring the remaining mesh leaves at the true silhouette boundary");
 
