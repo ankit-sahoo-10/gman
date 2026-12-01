@@ -31,8 +31,6 @@
  */
 
 #include <algorithm>
-#include <cmath>
-#include <numbers>
 #include <string>
 #include <vector>
 
@@ -44,17 +42,15 @@
 #include "gmanprimitives.h"
 #include "gmanvector.h"
 #include "ri.h"
+#include "ringnet.h"
 
 namespace {
 
 constexpr auto kGridSegments = gman::kParametricDiceCount;
 constexpr double kCoincident = 1e-5;
 constexpr double kSeparated = 1e-2;
-constexpr RtFloat kMajorRadius = 2.0;
-constexpr RtFloat kMinorRadius = 0.5;
 constexpr RtInt kBezierStep = 3;
 constexpr RtInt kBSplineStep = 1;
-constexpr auto kFullTurn = 2.0 * std::numbers::pi;
 
 double gridValue(int index) { return index / static_cast<double>(kGridSegments); }
 
@@ -162,21 +158,6 @@ void testTorus() {
   checkEdges("Torus 2 0.5 0 180 360", GMANTorus(2.0, 0.5, 0.0, 180.0, 360.0, pl), {.uClosed = true});
   checkEdges("Torus 2 0.5 -180 180 360", GMANTorus(2.0, 0.5, -180.0, 180.0, 360.0, pl),
              {.uClosed = true, .vClosed = true});
-}
-
-std::vector<RtFloat> ringNet(RtInt nu, RtInt nv) {
-  auto net = std::vector<RtFloat>();
-  for (auto j = 0; j < nv; ++j) {
-    const auto phi = kFullTurn * j / nv;
-    for (auto i = 0; i < nu; ++i) {
-      const auto theta = kFullTurn * i / nu;
-      const auto radius = kMajorRadius + kMinorRadius * std::cos(phi);
-      net.push_back(static_cast<RtFloat>(radius * std::cos(theta)));
-      net.push_back(static_cast<RtFloat>(radius * std::sin(theta)));
-      net.push_back(static_cast<RtFloat>(kMinorRadius * std::sin(phi)));
-    }
-  }
-  return net;
 }
 
 RtInt bezierMeshDim(bool periodic) { return periodic ? 6 : 7; }

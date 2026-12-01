@@ -36,7 +36,6 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
-#include <numbers>
 #include <string>
 #include <utility>
 #include <vector>
@@ -58,6 +57,7 @@
 #include "gmanvertex.h"
 #include "maketransform.h"
 #include "ri.h"
+#include "ringnet.h"
 
 namespace {
 
@@ -68,9 +68,6 @@ constexpr double kUnitTolerance = 1e-4;
 constexpr double kApart = 0.5;
 constexpr double kSeparated = 1e-2;
 constexpr double kInward = -0.9;
-constexpr RtFloat kMajorRadius = 2.0;
-constexpr RtFloat kMinorRadius = 0.5;
-constexpr auto kFullTurn = 2.0 * std::numbers::pi;
 constexpr RtInt kBSplineStep = 1;
 constexpr RtInt kBezierMeshDim = 6;
 constexpr RtInt kRingMeshDim = 4;
@@ -169,21 +166,6 @@ Maker torus(RtFloat thetamax) {
   return [=](auto& factory, auto const& options, auto const& attr, auto const& transform) {
     return factory.getRSTorus(2.0, 0.5, 0.0, 360.0, thetamax, GMANParameterList(), options, attr, transform);
   };
-}
-
-std::vector<RtFloat> ringNet(RtInt nu, RtInt nv) {
-  auto net = std::vector<RtFloat>();
-  for (auto j = 0; j < nv; ++j) {
-    const auto phi = kFullTurn * j / nv;
-    for (auto i = 0; i < nu; ++i) {
-      const auto theta = kFullTurn * i / nu;
-      const auto radius = kMajorRadius + kMinorRadius * std::cos(phi);
-      net.push_back(static_cast<RtFloat>(radius * std::cos(theta)));
-      net.push_back(static_cast<RtFloat>(radius * std::sin(theta)));
-      net.push_back(static_cast<RtFloat>(kMinorRadius * std::sin(phi)));
-    }
-  }
-  return net;
 }
 
 Maker patchMesh(RtToken type, RtInt nu, RtInt nv, bool uPeriodic, bool vPeriodic) {
