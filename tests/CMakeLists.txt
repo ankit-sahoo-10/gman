@@ -1397,6 +1397,16 @@ set_tests_properties(attributescopy PROPERTIES
   LABELS render
   TIMEOUT 30)
 
+# GMANAttributes keeps the Bound and Detail boxes apart: getBound and
+# getDetail each return the box their own setter stored.
+add_executable(gman_attributesdetail attributesdetail_test.cpp)
+target_link_libraries(gman_attributesdetail PRIVATE gman)
+
+add_test(NAME attributesdetail COMMAND gman_attributesdetail)
+set_tests_properties(attributesdetail PROPERTIES
+  LABELS unit
+  TIMEOUT 30)
+
 # Guards against the PNG output driver segfaulting: a read-side libpng
 # call on a write struct, a mis-sized pixel buffer, or a loop that only
 # ever writes column 0; and against PNG colour that is not straight alpha,

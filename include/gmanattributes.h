@@ -166,7 +166,7 @@ public:
   GMANBBox const getBound(RtFloat /*time*/) const { return bound; };
 
   RtVoid setDetail(RtBound d);
-  GMANBBox const getDetail(RtFloat /*time*/) const { return bound; };
+  GMANBBox const getDetail(RtFloat /*time*/) const { return detail; };
 
   RtVoid setDetailRange(RtFloat minv, RtFloat lt, RtFloat up, RtFloat maxv);
   GMANDetailRange const getDetailRange() const { return detailRange; };
