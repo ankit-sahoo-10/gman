@@ -5245,3 +5245,15 @@ if(GMAN_BUILD_RAYTRACER AND GMAN_BUILD_PATHTRACER)
     LABELS render
     TIMEOUT 120)
 endif()
+
+# A parametric surface names the edges it closes onto each other and collapses
+# to a point, and each declaration matches the geometry both ways. See
+# tests/parametricedges_test.cpp.
+add_executable(gman_parametricedges parametricedges_test.cpp)
+target_link_libraries(gman_parametricedges PRIVATE gman)
+
+add_test(NAME parametricedges COMMAND gman_parametricedges)
+set_tests_properties(parametricedges PROPERTIES
+  ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+  LABELS unit
+  TIMEOUT 30)

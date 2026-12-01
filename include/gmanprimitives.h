@@ -49,12 +49,32 @@ GMAN_EXPORT bool validBicubicMeshDim(RtInt n, bool periodic, RtInt step);
 // least one sub-patch.
 GMAN_EXPORT bool validBilinearMeshDim(RtInt n);
 
+// The edges of a parametric surface's unit square that its parameterization
+// closes onto each other or collapses to a point. Each member is true only
+// when the claim holds for every parameter along the edge; a surface that
+// answers false may still meet itself by chance of its data.
+struct ParametricEdges {
+  // P(1, v) is P(0, v) for every v: a full sweep around an axis, or a
+  // periodic mesh axis.
+  bool uClosed = false;
+  // P(u, 1) is P(u, 0) for every u.
+  bool vClosed = false;
+  // P(u, 0) is one point for every u.
+  bool vMinCollapsed = false;
+  // P(u, 1) is one point for every u.
+  bool vMaxCollapsed = false;
+};
+
 } // namespace gman
 
 class GMAN_EXPORT GMANParametric : public virtual GMANPrimitive {
 public:
   virtual GMANPoint getLocation(double u, double v) const = 0;
   virtual GMANVector getNormal(double u, double v) const = 0;
+
+  // The edges this surface closes and collapses, answered from its
+  // parameters alone for the formula getLocation evaluates.
+  virtual gman::ParametricEdges edges() const = 0;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -108,6 +128,7 @@ public:
       : GMANPrimDatStorage(p), height(h), radius(rad), thetamax(theta) {}
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -145,6 +166,7 @@ public:
       : GMANPrimDatStorage(p), radius(rad), zmin(zmn), zmax(zmx), thetamax(theta) {}
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -161,6 +183,7 @@ public:
       : GMANPrimDatStorage(p), height(h), radius(rad), thetamax(theta) {}
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 
   RtFloat getHeight() const { return height; }
   RtFloat getRadius() const { return radius; }
@@ -209,6 +232,7 @@ public:
       : GMANPrimDatStorage(p), point1(p1), point2(p2), thetamax(theta) {}
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -244,6 +268,7 @@ public:
 
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -261,6 +286,7 @@ public:
       : GMANPrimDatStorage(p), rmax(rmx), zmin(zmn), zmax(zmx), thetamax(theta) {}
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -287,6 +313,7 @@ public:
 
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -326,6 +353,7 @@ public:
 
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -406,6 +434,7 @@ public:
       : GMANPrimDatStorage(p), radius(rad), zmin(zmn), zmax(zmx), thetamax(theta) {}
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 
   RtFloat getRadius() const { return radius; }
   RtFloat getZMin() const { return zmin; }
@@ -486,4 +515,5 @@ public:
   }
   GMANPoint getLocation(double u, double v) const;
   GMANVector getNormal(double u, double v) const;
+  gman::ParametricEdges edges() const;
 };

@@ -41,6 +41,14 @@
 
 namespace {
 
+constexpr RtFloat kFullSweepDegrees = 360.0;
+
+bool sweepsFully(RtFloat degrees) { return std::fabs(degrees) == kFullSweepDegrees; }
+
+bool onAxis(GMANPoint const& p) { return p.getX() == 0.0 && p.getY() == 0.0; }
+
+double clampedSine(RtFloat z, RtFloat radius) { return GMANClamp<double>(z / radius, -1.0, 1.0); }
+
 // Every quadric here differentiates its own getLocation and returns
 // normalize(dP/du x dP/dv) -- the convention that makes the outward
 // direction agree across primitives (verified sphere, cylinder and torus
@@ -192,6 +200,8 @@ GMANVector GMANCone::getNormal(double u, double /*v*/) const {
   return n;
 }
 
+gman::ParametricEdges GMANCone::edges() const { return {.uClosed = sweepsFully(thetamax), .vMaxCollapsed = true}; }
+
 ///////////////////////////////////////////////////////////////////////////////////////////////
 ////  GMAN_CURVES.CPP
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -251,6 +261,8 @@ GMANVector GMANCylinder::getNormal(double u, double /*v*/) const {
   return n;
 }
 
+gman::ParametricEdges GMANCylinder::edges() const { return {.uClosed = sweepsFully(thetamax)}; }
+
 ///////////////////////////////////////////////////////////////////////////////
 ////  GMAN_DISK.CPP
 ///////////////////////////////////////////////////////////////////////////////
@@ -273,6 +285,8 @@ GMANVector GMANDisk::getNormal(double /*u*/, double /*v*/) const {
   const auto n = GMANVector(0.0, 0.0, -1.0);
   return n;
 }
+
+gman::ParametricEdges GMANDisk::edges() const { return {.uClosed = sweepsFully(thetamax), .vMinCollapsed = true}; }
 
 RtFloat GMANDisk::area() const {
   const auto clampedThetaMax = GMANMin(GMANMax((double)thetamax, 0.0), 360.0);
@@ -369,6 +383,10 @@ GMANVector GMANHyperboloid::getNormal(double u, double v) const {
   auto n = dPdu.cross(dPdv);
   n.normalize();
   return n;
+}
+
+gman::ParametricEdges GMANHyperboloid::edges() const {
+  return {.uClosed = sweepsFully(thetamax), .vMinCollapsed = onAxis(point1), .vMaxCollapsed = onAxis(point2)};
 }
 
 namespace {
@@ -541,6 +559,8 @@ GMANVector GMANNuPatch::getNormal(double u, double v) const {
   return n;
 }
 
+gman::ParametricEdges GMANNuPatch::edges() const { return {}; }
+
 ///////////////////////////////////////////////////////////////////////////////
 ////  GMAN_PARABOLOID.CPP
 ///////////////////////////////////////////////////////////////////////////////
@@ -572,6 +592,10 @@ GMANVector GMANParaboloid::getNormal(double u, double v) const {
   const auto slope = rmax * sqrt(z / zmax) / (2.0 * z);
   const auto scale = 1.0 / std::hypot(1.0, slope);
   return GMANVector((RtFloat)(cos(theta) * scale), (RtFloat)(sin(theta) * scale), (RtFloat)(-slope * scale));
+}
+
+gman::ParametricEdges GMANParaboloid::edges() const {
+  return {.uClosed = sweepsFully(thetamax), .vMinCollapsed = zmin == 0.0 || (double)zmin / zmax < 0.0};
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -655,6 +679,8 @@ GMANVector GMANPatch::getNormal(double u, double v) const {
   n.normalize();
   return n;
 }
+
+gman::ParametricEdges GMANPatch::edges() const { return {}; }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 ////  GMAN_PATCHMESH.CPP
@@ -764,6 +790,8 @@ GMANVector GMANPatchMesh::getNormal(double u, double v) const {
   n.normalize();
   return n;
 }
+
+gman::ParametricEdges GMANPatchMesh::edges() const { return {.uClosed = uPeriodic, .vClosed = vPeriodic}; }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 ////  GMAN_POINTSGENERALPOLYGONS.CPP
@@ -905,8 +933,8 @@ GMANPoint GMANSphere::getLocation(double u, double v) const {
   // the two poles; RiSphere 1 -0.5 1 360 (a partial sphere) is why this
   // can't just be "phi = v*2*pi" -- that always swept a full latitude
   // circle regardless of zmin/zmax.
-  const auto phimin = (RtFloat)asin(GMANClamp<double>(zmin / radius, -1.0, 1.0));
-  const auto phimax = (RtFloat)asin(GMANClamp<double>(zmax / radius, -1.0, 1.0));
+  const auto phimin = (RtFloat)asin(clampedSine(zmin, radius));
+  const auto phimax = (RtFloat)asin(clampedSine(zmax, radius));
 
   const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
   const auto phi = phimin + v * (phimax - phimin);
@@ -926,6 +954,12 @@ GMANVector GMANSphere::getNormal(double u, double v) const {
   auto n = GMANVector(p.getX(), p.getY(), p.getZ());
   n.normalize();
   return n;
+}
+
+gman::ParametricEdges GMANSphere::edges() const {
+  return {.uClosed = sweepsFully(thetamax),
+          .vMinCollapsed = std::fabs(clampedSine(zmin, radius)) == 1.0,
+          .vMaxCollapsed = std::fabs(clampedSine(zmax, radius)) == 1.0};
 }
 
 RtFloat GMANSphere::area() const {
@@ -1046,4 +1080,8 @@ GMANVector GMANTorus::getNormal(double u, double v) const {
   auto n = GMANVector(cosPhi * cos(theta), cosPhi * sin(theta), sin(phi));
   n.normalize();
   return n;
+}
+
+gman::ParametricEdges GMANTorus::edges() const {
+  return {.uClosed = sweepsFully(thetamax), .vClosed = sweepsFully(phimax - phimin)};
 }
