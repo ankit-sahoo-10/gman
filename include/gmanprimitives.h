@@ -55,7 +55,7 @@ GMAN_EXPORT bool validBilinearMeshDim(RtInt n);
 // answers false may still meet itself by chance of its data.
 struct ParametricEdges {
   // P(1, v) is P(0, v) for every v: a full sweep around an axis, or a
-  // periodic mesh axis.
+  // periodic mesh axis whose basis ends each sub-patch where the next starts.
   bool uClosed = false;
   // P(u, 1) is P(u, 0) for every u.
   bool vClosed = false;

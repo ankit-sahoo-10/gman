@@ -22,7 +22,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 #include <format>
 #include <numbers>
@@ -33,6 +35,7 @@
 #include "gmanbasis.h"
 #include "gmanerror.h"
 #include "gmanmath.h"
+#include "gmanmatrix4.h"
 #include "gmanparameterlist.h"
 #include "gmanpoint.h"
 #include "gmanprimitives.h"
@@ -42,12 +45,81 @@
 namespace {
 
 constexpr RtFloat kFullSweepDegrees = 360.0;
+constexpr RtInt kProbeMeshDim = 4;
+constexpr std::size_t kProbeCoordinates = 3 * kProbeMeshDim * kProbeMeshDim;
+constexpr std::array<RtFloat, 5> kProbeParameters = {0.0, 0.25, 0.5, 0.75, 1.0};
 
 bool sweepsFully(RtFloat degrees) { return std::fabs(degrees) == kFullSweepDegrees; }
 
 bool onAxis(GMANPoint const& p) { return p.getX() == 0.0 && p.getY() == 0.0; }
 
 double clampedSine(RtFloat z, RtFloat radius) { return GMANClamp<double>(z / radius, -1.0, 1.0); }
+
+struct StandardBasis {
+  RtBasis const* matrix;
+  RtInt step;
+  bool joinsSubPatches;
+};
+
+// The five RISpec bases at their standard steps. Under each but the power basis
+// the end of every sub-patch is the start of the next for the same control
+// points; the power basis ends a sub-patch at the sum of its coefficients and
+// starts the next at its constant term.
+std::array<StandardBasis, 5> standardBases() {
+  return {{{&RiBezierBasis, RI_BEZIERSTEP, true},
+           {&RiBSplineBasis, RI_BSPLINESTEP, true},
+           {&RiCatmullRomBasis, RI_CATMULLROMSTEP, true},
+           {&RiHermiteBasis, RI_HERMITESTEP, true},
+           {&RiPowerBasis, RI_POWERSTEP, false}}};
+}
+
+// Whether two bases give one point, bit for bit, over a grid of parameters on one
+// sub-patch of a fixed control net.
+bool evaluateAlike(GMANBasis const& a, GMANBasis const& b) {
+  auto net = std::array<RtFloat, kProbeCoordinates>();
+  for (auto k = std::size_t{0}; k < net.size(); k++) {
+    net[k] = static_cast<RtFloat>(k + 1);
+  }
+  for (const auto u : kProbeParameters) {
+    for (const auto v : kProbeParameters) {
+      const auto pa = a.bicubicMesh(u, v, kProbeMeshDim, false, kProbeMeshDim, false, net.data());
+      const auto pb = b.bicubicMesh(u, v, kProbeMeshDim, false, kProbeMeshDim, false, net.data());
+      if (!(pa == pb)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+struct JoinedAxes {
+  bool u = false;
+  bool v = false;
+};
+
+// Which axes of a bicubic basis join each sub-patch to the next. GMANBasis keeps
+// its matrices private, and the B-spline's, rounded to RtFloat, end a sub-patch
+// a rounding from where the next starts, so a basis is recognised as a pair of
+// standard ones by evaluating alike. A matrix or a step that is no standard
+// pair's joins nothing.
+JoinedAxes joinedAxes(GMANBasis const& basis) {
+  const auto bases = standardBases();
+  for (auto const& u : bases) {
+    if (u.step != basis.getUStep()) {
+      continue;
+    }
+    for (auto const& v : bases) {
+      if (v.step != basis.getVStep()) {
+        continue;
+      }
+      const auto standard = GMANBasis(GMANMatrix4(*u.matrix), u.step, GMANMatrix4(*v.matrix), v.step);
+      if (evaluateAlike(basis, standard)) {
+        return {u.joinsSubPatches, v.joinsSubPatches};
+      }
+    }
+  }
+  return {};
+}
 
 // Every quadric here differentiates its own getLocation and returns
 // normalize(dP/du x dP/dv) -- the convention that makes the outward
@@ -791,7 +863,14 @@ GMANVector GMANPatchMesh::getNormal(double u, double v) const {
   return n;
 }
 
-gman::ParametricEdges GMANPatchMesh::edges() const { return {.uClosed = uPeriodic, .vClosed = vPeriodic}; }
+gman::ParametricEdges GMANPatchMesh::edges() const {
+  if (!bicubic) {
+    return {.uClosed = uPeriodic, .vClosed = vPeriodic};
+  }
+  const auto joined = joinedAxes(basis);
+  return {.uClosed = uPeriodic && joined.u && gman::validBicubicMeshDim(nu, true, basis.getUStep()),
+          .vClosed = vPeriodic && joined.v && gman::validBicubicMeshDim(nv, true, basis.getVStep())};
+}
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 ////  GMAN_POINTSGENERALPOLYGONS.CPP

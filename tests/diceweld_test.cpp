@@ -42,6 +42,7 @@
 
 #include "check.h"
 #include "gmanattributes.h"
+#include "gmanbasis.h"
 #include "gmandictionary.h"
 #include "gmanface.h"
 #include "gmanmatrix4.h"
@@ -70,6 +71,9 @@ constexpr double kSeparated = 1e-2;
 constexpr double kInward = -0.9;
 constexpr RtInt kBSplineStep = 1;
 constexpr RtInt kBezierStep = 3;
+constexpr RtInt kCatmullRomStep = 1;
+constexpr RtInt kHermiteStep = 2;
+constexpr RtInt kPowerStep = 4;
 constexpr RtInt kBezierMeshDim = 6;
 constexpr RtInt kRingMeshDim = 4;
 
@@ -181,17 +185,15 @@ Maker patchMesh(RtToken type, RtInt nu, RtInt nv, bool uPeriodic, bool vPeriodic
   };
 }
 
-GMANAttributes bSplineBasis() {
+GMANAttributes basisAttributes(RtBasis matrix, RtInt step) {
   GMANAttributes attr;
-  attr.setUVBasis(RiBSplineBasis, kBSplineStep, RiBSplineBasis, kBSplineStep);
+  attr.setUVBasis(matrix, step, matrix, step);
   return attr;
 }
 
-GMANAttributes bezierBasis() {
-  GMANAttributes attr;
-  attr.setUVBasis(RiBezierBasis, kBezierStep, RiBezierBasis, kBezierStep);
-  return attr;
-}
+GMANAttributes bSplineBasis() { return basisAttributes(RiBSplineBasis, kBSplineStep); }
+
+GMANAttributes bezierBasis() { return basisAttributes(RiBezierBasis, kBezierStep); }
 
 std::string labelled(Placement const& placement, std::string const& name) { return name + " (" + placement.name + ")"; }
 
@@ -277,6 +279,16 @@ void checkClosings(Placement const& placement) {
   const auto bSpline = dice(patchMesh(RI_BICUBIC, kRingMeshDim, kRingMeshDim, true, true), matrix, bSplineBasis());
   checkClosingColumn(labelled(placement, "PatchMesh bicubic b-spline periodic in u and v"), bSpline);
   checkClosingRow(labelled(placement, "PatchMesh bicubic b-spline periodic in u and v"), bSpline);
+
+  const auto catmullRom = dice(patchMesh(RI_BICUBIC, kRingMeshDim, kRingMeshDim, true, true), matrix,
+                               basisAttributes(RiCatmullRomBasis, kCatmullRomStep));
+  checkClosingColumn(labelled(placement, "PatchMesh bicubic catmull-rom periodic in u and v"), catmullRom);
+  checkClosingRow(labelled(placement, "PatchMesh bicubic catmull-rom periodic in u and v"), catmullRom);
+
+  const auto hermite = dice(patchMesh(RI_BICUBIC, kRingMeshDim, kRingMeshDim, true, true), matrix,
+                            basisAttributes(RiHermiteBasis, kHermiteStep));
+  checkClosingColumn(labelled(placement, "PatchMesh bicubic hermite periodic in u and v"), hermite);
+  checkClosingRow(labelled(placement, "PatchMesh bicubic hermite periodic in u and v"), hermite);
 }
 
 void checkCollapses(Placement const& placement) {
@@ -314,6 +326,33 @@ void checkNothingWelds(Placement const& placement) {
   checkClosingColumn(labelled(placement, "PatchMesh bicubic bezier periodic in u"), uOnly);
   check(distance(uOnly.at(0, kSegments).getLocation(), uOnly.at(0, 0).getLocation()) > kSeparated,
         labelled(placement, "PatchMesh bicubic bezier periodic in u") + ": the closing row stays apart from the first");
+}
+
+void checkPowerMeshStaysUnwelded(Placement const& placement) {
+  const auto label = labelled(placement, "PatchMesh bicubic power periodic in u");
+  const auto diced = dice(patchMesh(RI_BICUBIC, kRingMeshDim, kRingMeshDim, true, false), placement.matrix,
+                          basisAttributes(RiPowerBasis, kPowerStep));
+
+  auto apart = diced.vertices.size() == kSide * kSide;
+  for (auto j = 0; apart && j <= kSegments; ++j) {
+    apart = distance(diced.at(kSegments, j).getLocation(), diced.at(0, j).getLocation()) > kApart;
+  }
+  check(apart, label + ": the closing column stays apart from the first, vertex by vertex");
+
+  auto net = ringNet(kRingMeshDim, kRingMeshDim);
+  const GMANBasis power(GMANMatrix4(RiPowerBasis), kPowerStep, GMANMatrix4(RiPowerBasis), kPowerStep);
+  const GMANPatchMesh mesh(RI_BICUBIC, net.data(), kRingMeshDim, RI_PERIODIC, kRingMeshDim, RI_NONPERIODIC, power,
+                           GMANParameterList());
+  const auto transform = makeTransform(placement.matrix);
+  auto unwelded = diced.vertices.size() == kSide * kSide;
+  for (auto i = 0; unwelded && i <= kSegments; ++i) {
+    for (auto j = 0; unwelded && j <= kSegments; ++j) {
+      const auto expected =
+          transform.apply(mesh.getLocation(i / static_cast<double>(kSegments), j / static_cast<double>(kSegments)));
+      unwelded = diced.at(i, j).getLocation() == expected;
+    }
+  }
+  check(unwelded, label + ": every vertex sits where its own parameters evaluate");
 }
 
 void checkVertexNormals(Placement const& placement) {
@@ -369,6 +408,7 @@ int main() {
     checkClosings(placement);
     checkCollapses(placement);
     checkNothingWelds(placement);
+    checkPowerMeshStaysUnwelded(placement);
     checkVertexNormals(placement);
     checkFaces(placement);
   }

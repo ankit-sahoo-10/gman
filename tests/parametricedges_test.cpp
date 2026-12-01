@@ -51,6 +51,11 @@ constexpr double kCoincident = 1e-5;
 constexpr double kSeparated = 1e-2;
 constexpr RtInt kBezierStep = 3;
 constexpr RtInt kBSplineStep = 1;
+constexpr RtInt kCatmullRomStep = 1;
+constexpr RtInt kHermiteStep = 2;
+constexpr RtInt kPowerStep = 4;
+constexpr RtInt kSingleSubPatchDim = 4;
+constexpr RtFloat kPerturbedWeight = 0.5;
 constexpr RtInt kBezierPeriodicMeshDim = 6;
 constexpr RtInt kBezierOpenMeshDim = 7;
 constexpr RtInt kBSplineMeshDim = 4;
@@ -210,6 +215,54 @@ void testPatchMeshes() {
   }
 }
 
+GMANBasis basisOf(RtBasis const& matrix, RtInt step) {
+  return GMANBasis(GMANMatrix4(matrix), step, GMANMatrix4(matrix), step);
+}
+
+void checkBicubicMesh(std::string const& label, GMANBasis const& basis, RtInt nu, bool uPeriodic, RtInt nv,
+                      bool vPeriodic, gman::ParametricEdges const& expected) {
+  check(gman::validBicubicMeshDim(nu, uPeriodic, basis.getUStep()) &&
+            gman::validBicubicMeshDim(nv, vPeriodic, basis.getVStep()),
+        label + ": mesh dimensions are valid");
+  auto net = ringNet(nu, nv);
+  checkEdges(label,
+             GMANPatchMesh(RI_BICUBIC, net.data(), nu, wrapToken(uPeriodic), nv, wrapToken(vPeriodic), basis,
+                           GMANParameterList()),
+             expected);
+}
+
+void testPatchMeshBases() {
+  RtBasis bezierCopy;
+  RtBasis perturbed;
+  for (auto row = 0; row < 4; ++row) {
+    for (auto column = 0; column < 4; ++column) {
+      bezierCopy[row][column] = RiBezierBasis[row][column];
+      perturbed[row][column] = RiBezierBasis[row][column];
+    }
+  }
+  perturbed[3][0] = kPerturbedWeight;
+
+  const auto ring = kSingleSubPatchDim;
+  checkBicubicMesh("PatchMesh bicubic catmull-rom periodic in u", basisOf(RiCatmullRomBasis, kCatmullRomStep), ring,
+                   true, ring, false, {.uClosed = true});
+  checkBicubicMesh("PatchMesh bicubic hermite periodic in u", basisOf(RiHermiteBasis, kHermiteStep), ring, true, ring,
+                   false, {.uClosed = true});
+  checkBicubicMesh("PatchMesh bicubic power periodic in u", basisOf(RiPowerBasis, kPowerStep), ring, true, ring, false,
+                   {});
+  checkBicubicMesh("PatchMesh bicubic power periodic in v", basisOf(RiPowerBasis, kPowerStep), ring, false, ring, true,
+                   {});
+  checkBicubicMesh("PatchMesh bicubic bezier at step 1 periodic in u", basisOf(RiBezierBasis, kBSplineStep), ring, true,
+                   ring, false, {});
+  checkBicubicMesh("PatchMesh bicubic custom bezier matrix periodic in u", basisOf(bezierCopy, kBezierStep),
+                   kBezierPeriodicMeshDim, true, ring, false, {.uClosed = true});
+  checkBicubicMesh("PatchMesh bicubic perturbed bezier matrix periodic in u", basisOf(perturbed, kBezierStep),
+                   kBezierPeriodicMeshDim, true, ring, false, {});
+
+  const GMANBasis bezierThenPower(GMANMatrix4(RiBezierBasis), kBezierStep, GMANMatrix4(RiPowerBasis), kPowerStep);
+  checkBicubicMesh("PatchMesh bicubic bezier in u and power in v, periodic in both", bezierThenPower,
+                   kBezierPeriodicMeshDim, true, ring, true, {.uClosed = true});
+}
+
 void testPatchesAndNuPatch() {
   const GMANParameterList pl;
   RtFloat corners[12] = {0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0};
@@ -237,6 +290,7 @@ int main() {
   testHyperboloid();
   testTorus();
   testPatchMeshes();
+  testPatchMeshBases();
   testPatchesAndNuPatch();
   return checkSummary("parametric surfaces declare the edges they close and collapse");
 }
