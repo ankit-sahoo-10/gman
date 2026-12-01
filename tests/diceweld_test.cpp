@@ -69,6 +69,7 @@ constexpr double kApart = 0.5;
 constexpr double kSeparated = 1e-2;
 constexpr double kInward = -0.9;
 constexpr RtInt kBSplineStep = 1;
+constexpr RtInt kBezierStep = 3;
 constexpr RtInt kBezierMeshDim = 6;
 constexpr RtInt kRingMeshDim = 4;
 
@@ -188,9 +189,11 @@ GMANAttributes bSplineBasis() {
 
 GMANAttributes bezierBasis() {
   GMANAttributes attr;
-  attr.setUVBasis(RiBezierBasis, 3, RiBezierBasis, 3);
+  attr.setUVBasis(RiBezierBasis, kBezierStep, RiBezierBasis, kBezierStep);
   return attr;
 }
+
+std::string labelled(Placement const& placement, std::string const& name) { return name + " (" + placement.name + ")"; }
 
 double length(GMANVector vector) { return vector.magnitude(); }
 
@@ -246,78 +249,78 @@ bool finiteUnit(GMANVector const& normal) {
 }
 
 void checkClosings(Placement const& placement) {
-  const auto at = [&placement](std::string const& name) { return name + " (" + placement.name + ")"; };
   const auto& matrix = placement.matrix;
 
-  checkClosingColumn(at("Sphere 1 -1 1 360"), dice(sphere(-1.0, 1.0, 360.0), matrix));
-  checkClosingColumn(at("Cone 1 1 360"), dice(cone(360.0), matrix));
-  checkClosingColumn(at("Cylinder 1 0 1 360"), dice(cylinder(360.0), matrix));
-  checkClosingColumn(at("Hyperboloid (1,0,0) (1,0,1) 360"), dice(hyperboloid(1.0, 0.0, 360.0), matrix));
-  checkClosingColumn(at("Hyperboloid (1,0,0) (0,0,1) 360"), dice(hyperboloid(0.0, 0.0, 360.0), matrix));
-  checkClosingColumn(at("Paraboloid 1 0 1 360"), dice(paraboloid(0.0, 360.0), matrix));
-  checkClosingColumn(at("Paraboloid 1 -1 1 360"), dice(paraboloid(-1.0, 360.0), matrix));
-  checkClosingColumn(at("Disk 0 1 360"), dice(disk(360.0), matrix));
+  checkClosingColumn(labelled(placement, "Sphere 1 -1 1 360"), dice(sphere(-1.0, 1.0, 360.0), matrix));
+  checkClosingColumn(labelled(placement, "Cone 1 1 360"), dice(cone(360.0), matrix));
+  checkClosingColumn(labelled(placement, "Cylinder 1 0 1 360"), dice(cylinder(360.0), matrix));
+  checkClosingColumn(labelled(placement, "Hyperboloid (1,0,0) (1,0,1) 360"),
+                     dice(hyperboloid(1.0, 0.0, 360.0), matrix));
+  checkClosingColumn(labelled(placement, "Hyperboloid (1,0,0) (0,0,1) 360"),
+                     dice(hyperboloid(0.0, 0.0, 360.0), matrix));
+  checkClosingColumn(labelled(placement, "Paraboloid 1 0 1 360"), dice(paraboloid(0.0, 360.0), matrix));
+  checkClosingColumn(labelled(placement, "Paraboloid 1 -1 1 360"), dice(paraboloid(-1.0, 360.0), matrix));
+  checkClosingColumn(labelled(placement, "Disk 0 1 360"), dice(disk(360.0), matrix));
 
   const auto torusDiced = dice(torus(360.0), matrix);
-  checkClosingColumn(at("Torus 2 0.5 0 360 360"), torusDiced);
-  checkClosingRow(at("Torus 2 0.5 0 360 360"), torusDiced);
+  checkClosingColumn(labelled(placement, "Torus 2 0.5 0 360 360"), torusDiced);
+  checkClosingRow(labelled(placement, "Torus 2 0.5 0 360 360"), torusDiced);
 
   const auto bilinear = dice(patchMesh(RI_BILINEAR, kRingMeshDim, kRingMeshDim, true, true), matrix);
-  checkClosingColumn(at("PatchMesh bilinear periodic in u and v"), bilinear);
-  checkClosingRow(at("PatchMesh bilinear periodic in u and v"), bilinear);
+  checkClosingColumn(labelled(placement, "PatchMesh bilinear periodic in u and v"), bilinear);
+  checkClosingRow(labelled(placement, "PatchMesh bilinear periodic in u and v"), bilinear);
 
   const auto bezier = dice(patchMesh(RI_BICUBIC, kBezierMeshDim, kBezierMeshDim, true, true), matrix, bezierBasis());
-  checkClosingColumn(at("PatchMesh bicubic bezier periodic in u and v"), bezier);
-  checkClosingRow(at("PatchMesh bicubic bezier periodic in u and v"), bezier);
+  checkClosingColumn(labelled(placement, "PatchMesh bicubic bezier periodic in u and v"), bezier);
+  checkClosingRow(labelled(placement, "PatchMesh bicubic bezier periodic in u and v"), bezier);
 
   const auto bSpline = dice(patchMesh(RI_BICUBIC, kRingMeshDim, kRingMeshDim, true, true), matrix, bSplineBasis());
-  checkClosingColumn(at("PatchMesh bicubic b-spline periodic in u and v"), bSpline);
-  checkClosingRow(at("PatchMesh bicubic b-spline periodic in u and v"), bSpline);
+  checkClosingColumn(labelled(placement, "PatchMesh bicubic b-spline periodic in u and v"), bSpline);
+  checkClosingRow(labelled(placement, "PatchMesh bicubic b-spline periodic in u and v"), bSpline);
 }
 
 void checkCollapses(Placement const& placement) {
-  const auto at = [&placement](std::string const& name) { return name + " (" + placement.name + ")"; };
   const auto& matrix = placement.matrix;
 
   const auto fullSphere = dice(sphere(-1.0, 1.0, 360.0), matrix);
-  checkCollapsedRow(at("Sphere 1 -1 1 360"), fullSphere, 0);
-  checkCollapsedRow(at("Sphere 1 -1 1 360"), fullSphere, kSegments);
-  checkCollapsedRow(at("Cone 1 1 360"), dice(cone(360.0), matrix), kSegments);
-  checkCollapsedRow(at("Disk 0 1 360"), dice(disk(360.0), matrix), 0);
-  checkCollapsedRow(at("Paraboloid 1 0 1 360"), dice(paraboloid(0.0, 360.0), matrix), 0);
-  checkCollapsedRow(at("Paraboloid 1 -1 1 360"), dice(paraboloid(-1.0, 360.0), matrix), 0);
-  checkCollapsedRow(at("Hyperboloid (1,0,0) (0,0,1) 360"), dice(hyperboloid(0.0, 0.0, 360.0), matrix), kSegments);
+  checkCollapsedRow(labelled(placement, "Sphere 1 -1 1 360"), fullSphere, 0);
+  checkCollapsedRow(labelled(placement, "Sphere 1 -1 1 360"), fullSphere, kSegments);
+  checkCollapsedRow(labelled(placement, "Cone 1 1 360"), dice(cone(360.0), matrix), kSegments);
+  checkCollapsedRow(labelled(placement, "Disk 0 1 360"), dice(disk(360.0), matrix), 0);
+  checkCollapsedRow(labelled(placement, "Paraboloid 1 0 1 360"), dice(paraboloid(0.0, 360.0), matrix), 0);
+  checkCollapsedRow(labelled(placement, "Paraboloid 1 -1 1 360"), dice(paraboloid(-1.0, 360.0), matrix), 0);
+  checkCollapsedRow(labelled(placement, "Hyperboloid (1,0,0) (0,0,1) 360"), dice(hyperboloid(0.0, 0.0, 360.0), matrix),
+                    kSegments);
 }
 
 void checkNothingWelds(Placement const& placement) {
-  const auto at = [&placement](std::string const& name) { return name + " (" + placement.name + ")"; };
   const auto& matrix = placement.matrix;
 
   const auto partial = dice(sphere(-1.0, 1.0, 270.0), matrix);
   check(distance(partial.at(kSegments, kHalf).getLocation(), partial.at(0, kHalf).getLocation()) > kApart,
-        at("Sphere 1 -1 1 270") + ": the closing column stays apart from the first at the equator");
+        labelled(placement, "Sphere 1 -1 1 270") + ": the closing column stays apart from the first at the equator");
 
   const auto band = dice(sphere(-0.5, 0.5, 360.0), matrix);
-  check(rowSpread(band, 0) > kApart, at("Sphere 1 -0.5 0.5 360") + ": the v = 0 row stays spread");
-  check(rowSpread(band, kSegments) > kApart, at("Sphere 1 -0.5 0.5 360") + ": the v = 1 row stays spread");
+  check(rowSpread(band, 0) > kApart, labelled(placement, "Sphere 1 -0.5 0.5 360") + ": the v = 0 row stays spread");
+  check(rowSpread(band, kSegments) > kApart,
+        labelled(placement, "Sphere 1 -0.5 0.5 360") + ": the v = 1 row stays spread");
 
   const auto halfTorus = dice(torus(180.0), matrix);
   check(distance(halfTorus.at(kSegments, 0).getLocation(), halfTorus.at(0, 0).getLocation()) > kApart,
-        at("Torus 2 0.5 0 360 180") + ": the closing column stays apart from the first");
+        labelled(placement, "Torus 2 0.5 0 360 180") + ": the closing column stays apart from the first");
 
   const auto uOnly =
       dice(patchMesh(RI_BICUBIC, kBezierMeshDim, kBezierMeshDim + 1, true, false), matrix, bezierBasis());
-  checkClosingColumn(at("PatchMesh bicubic bezier periodic in u"), uOnly);
+  checkClosingColumn(labelled(placement, "PatchMesh bicubic bezier periodic in u"), uOnly);
   check(distance(uOnly.at(0, kSegments).getLocation(), uOnly.at(0, 0).getLocation()) > kSeparated,
-        at("PatchMesh bicubic bezier periodic in u") + ": the closing row stays apart from the first");
+        labelled(placement, "PatchMesh bicubic bezier periodic in u") + ": the closing row stays apart from the first");
 }
 
 void checkVertexNormals(Placement const& placement) {
-  const auto at = [&placement](std::string const& name) { return name + " (" + placement.name + ")"; };
-
   const auto apex = dice(cone(360.0), placement.matrix);
   const auto apexSeparation = length(apex.at(0, kSegments).getNormal() - apex.at(kHalf, kSegments).getNormal());
-  check(apexSeparation > kApart, at("Cone 1 1 360") + ": apex vertices at u = 0 and u = 1/2 keep their own normals");
+  check(apexSeparation > kApart,
+        labelled(placement, "Cone 1 1 360") + ": apex vertices at u = 0 and u = 1/2 keep their own normals");
 
   const auto sphereDiced = dice(sphere(-1.0, 1.0, 360.0), placement.matrix);
   for (auto const& [row, axisSign] : {std::pair{0, -1.0}, std::pair{kSegments, 1.0}}) {
@@ -327,7 +330,7 @@ void checkVertexNormals(Placement const& placement) {
       const auto normal = sphereDiced.at(i, row).getNormal();
       worst = std::max({worst, length(normal - expected), std::fabs(length(normal) - 1.0)});
     }
-    check(worst < kUnitTolerance, at("Sphere 1 -1 1 360") + ": row " + std::to_string(row) +
+    check(worst < kUnitTolerance, labelled(placement, "Sphere 1 -1 1 360") + ": row " + std::to_string(row) +
                                       " vertex normals are unit and along the transformed axis, worst " +
                                       std::to_string(worst));
   }
@@ -354,10 +357,9 @@ void checkFaceNormals(std::string const& label, Diced const& diced, std::vector<
 }
 
 void checkFaces(Placement const& placement) {
-  const auto at = [&placement](std::string const& name) { return name + " (" + placement.name + ")"; };
-
-  checkFaceNormals(at("Sphere 1 -1 1 360"), dice(sphere(-1.0, 1.0, 360.0), placement.matrix), {0, kSegments});
-  checkFaceNormals(at("Cone 1 1 360"), dice(cone(360.0), placement.matrix), {kSegments});
+  checkFaceNormals(labelled(placement, "Sphere 1 -1 1 360"), dice(sphere(-1.0, 1.0, 360.0), placement.matrix),
+                   {0, kSegments});
+  checkFaceNormals(labelled(placement, "Cone 1 1 360"), dice(cone(360.0), placement.matrix), {kSegments});
 }
 
 } // namespace

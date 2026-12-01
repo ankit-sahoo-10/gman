@@ -51,6 +51,10 @@ constexpr double kCoincident = 1e-5;
 constexpr double kSeparated = 1e-2;
 constexpr RtInt kBezierStep = 3;
 constexpr RtInt kBSplineStep = 1;
+constexpr RtInt kBezierPeriodicMeshDim = 6;
+constexpr RtInt kBezierOpenMeshDim = 7;
+constexpr RtInt kBSplineMeshDim = 4;
+constexpr RtInt kBilinearMeshDim = 4;
 
 double gridValue(int index) { return index / static_cast<double>(kGridSegments); }
 
@@ -160,10 +164,7 @@ void testTorus() {
              {.uClosed = true, .vClosed = true});
 }
 
-RtInt bezierMeshDim(bool periodic) { return periodic ? 6 : 7; }
-
-constexpr RtInt kBSplineMeshDim = 4;
-constexpr RtInt kBilinearMeshDim = 4;
+RtInt bezierMeshDim(bool periodic) { return periodic ? kBezierPeriodicMeshDim : kBezierOpenMeshDim; }
 
 std::string wrapName(bool periodic) { return periodic ? "periodic" : "nonperiodic"; }
 
