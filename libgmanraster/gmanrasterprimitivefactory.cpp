@@ -1095,6 +1095,24 @@ std::vector<int> weldRepresentatives(gman::ParametricEdges const& edges) {
   return representative;
 }
 
+// The corners of grid face (i, j) in winding order. A face on a collapsed v = 1
+// edge has its second and third corners at one point; rotating its corners puts
+// the triangle's three distinct vertices first and keeps the winding, so
+// GMANFace::calcNormal crosses two real edges instead of rounding noise.
+std::array<GMANVertex*, GMAN_NFACE_VERTS> faceCorners(std::vector<GMANVertex*> const& vertices, int i, int j,
+                                                      gman::ParametricEdges const& edges) {
+  constexpr auto side = gman::kParametricDiceCount + 1;
+  auto corners =
+      std::array<GMANVertex*, GMAN_NFACE_VERTS>{vertices[side * i + j], vertices[side * i + (j + 1)],
+                                                vertices[side * (i + 1) + (j + 1)], vertices[side * (i + 1) + j]};
+  const auto collapsedFan = edges.vMaxCollapsed && j == gman::kParametricDiceCount - 1 &&
+                            corners[1]->getLocation() == corners[2]->getLocation();
+  if (collapsedFan) {
+    std::rotate(corners.begin(), corners.end() - 1, corners.end());
+  }
+  return corners;
+}
+
 } // namespace
 
 /*
@@ -1411,26 +1429,14 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
   // direction-free normal and cull or keep faces at random.
   for (auto i = 0; i < gman::kParametricDiceCount; i++) {
     for (auto j = 0; j < gman::kParametricDiceCount; j++) {
-      GMANVertex* faceVertices[4];
-      faceVertices[0] = vertices[(gman::kParametricDiceCount + 1) * i + j];
-      faceVertices[1] = vertices[(gman::kParametricDiceCount + 1) * i + (j + 1)];
-      faceVertices[2] = vertices[(gman::kParametricDiceCount + 1) * (i + 1) + (j + 1)];
-      faceVertices[3] = vertices[(gman::kParametricDiceCount + 1) * (i + 1) + j];
       // Geometric normal, computed from the already-transformed (camera
       // space) vertices: cross(e1', e2') for e'=e*M is proportional to
       // (e1 x e2) transformed by M's inverse transpose, so this needs no
-      // separate normal transform. A face on a collapsed v = 1 edge has
-      // its second and third corners at one point; rotating its corners
-      // puts the triangle's three distinct vertices first and keeps the
-      // winding, so the cross product reads two real edges instead of
-      // rounding noise. RiSides/RiOrientation travel with the
+      // separate normal transform. RiSides/RiOrientation travel with the
       // face so gman::faceVisible can answer without depending on renderer-global
       // state that may differ across attribute blocks.
-      if (edges.vMaxCollapsed && j == gman::kParametricDiceCount - 1 &&
-          faceVertices[1]->getLocation() == faceVertices[2]->getLocation()) {
-        std::rotate(faceVertices, faceVertices + GMAN_NFACE_VERTS - 1, faceVertices + GMAN_NFACE_VERTS);
-      }
-      addFace(faces, faceVertices, surface, sides, orientation);
+      auto corners = faceCorners(vertices, i, j, edges);
+      addFace(faces, corners.data(), surface, sides, orientation);
     }
   }
 
