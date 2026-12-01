@@ -68,7 +68,7 @@ bool validPeriodicBicubicMeshDim(RtInt n, RtInt step) {
   if (step < 1) {
     return false;
   }
-  RtInt minN = step > (4 - step) ? step : (4 - step);
+  const auto minN = step > (4 - step) ? step : (4 - step);
   return n >= minN && n % step == 0;
 }
 
@@ -134,22 +134,21 @@ GMANBlobby::GMANBlobby(RtInt nlf, RtInt ncd, RtInt cd[], RtInt nf, RtFloat f[], 
   requireNonNegative("nfloat", nf);
   requireNonNegative("nstrings", ns);
 
-  int i;
   counter = new int;
   *counter = 1;
 
   nleaf = nlf;
   ncode = ncd;
   code = new RtInt[ncd];
-  for (i = 0; i < ncd; i++)
+  for (auto i = 0; i < ncd; i++)
     code[i] = cd[i];
   nfloat = nf;
   floats = new RtFloat[nf];
-  for (i = 0; i < nf; i++)
+  for (auto i = 0; i < nf; i++)
     floats[i] = f[i];
   nstrings = ns;
   strings = new std::string[ns];
-  for (i = 0; i < ns; i++)
+  for (auto i = 0; i < ns; i++)
     strings[i] = std::string(s[i]);
 }
 GMANBlobby::GMANBlobby(GMANBlobby const& b) : GMANPrimDatStorage(b) { copy(b); }
@@ -169,12 +168,12 @@ GMANBlobby const& GMANBlobby::operator=(GMANBlobby const& b) {
 ////  GMAN_CONE.CPP
 ///////////////////////////////////////////////////////////////////////////////
 GMANPoint GMANCone::getLocation(double u, double v) const {
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
 
-  RtFloat r = (1.0 - v) * radius;
-  RtFloat x = r * cos(theta);
-  RtFloat y = r * sin(theta);
-  RtFloat z = v * height;
+  const auto r = (1.0 - v) * radius;
+  const auto x = r * cos(theta);
+  const auto y = r * sin(theta);
+  const auto z = v * height;
 
   return GMANPoint(x, y, z);
 }
@@ -186,9 +185,9 @@ GMANVector GMANCone::getNormal(double u, double /*v*/) const {
   // radius/height) -- independent of the radial coordinate, so unlike the
   // parametric cross product dP/du x dP/dv it stays well-defined at the
   // apex (r=0), where du no longer moves the surface.
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
 
-  GMANVector n(cos(theta), sin(theta), radius / height);
+  auto n = GMANVector(cos(theta), sin(theta), radius / height);
   n.normalize();
   return n;
 }
@@ -200,7 +199,7 @@ RtVoid GMANCurves::copy(GMANCurves const& c) {
   type = c.type;
   ncurves = c.ncurves;
   nvertices = new RtInt[ncurves];
-  for (int i = 0; i < ncurves; i++)
+  for (auto i = 0; i < ncurves; i++)
     nvertices[i] = c.nvertices[i];
   wrap = c.wrap;
 }
@@ -209,7 +208,7 @@ GMANCurves::GMANCurves(RtToken ty, RtInt nc, RtInt* nv, RtToken wr, GMANParamete
   type = ty;
   ncurves = nc;
   nvertices = new RtInt[ncurves];
-  for (int i = 0; i < nc; i++)
+  for (auto i = 0; i < nc; i++)
     nvertices[i] = nv[i];
   wrap = wr;
 }
@@ -233,11 +232,11 @@ GMANCurves::~GMANCurves() { delete[] nvertices; }
 ////  GMAN_CYLINDER.CPP
 ///////////////////////////////////////////////////////////////////////////////
 GMANPoint GMANCylinder::getLocation(double u, double v) const {
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
 
-  RtFloat x = radius * cos(theta);
-  RtFloat y = radius * sin(theta);
-  RtFloat z = zmin + (zmax - zmin) * v;
+  const auto x = radius * cos(theta);
+  const auto y = radius * sin(theta);
+  const auto z = zmin + (zmax - zmin) * v;
 
   return GMANPoint(x, y, z);
 }
@@ -245,9 +244,9 @@ GMANPoint GMANCylinder::getLocation(double u, double v) const {
 GMANVector GMANCylinder::getNormal(double u, double /*v*/) const {
   // A cylinder wall's outward normal is radial from the axis and does not
   // depend on z, so it is the same at every v: (cos theta, sin theta, 0).
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
 
-  GMANVector n(cos(theta), sin(theta), 0.0);
+  auto n = GMANVector(cos(theta), sin(theta), 0.0);
   n.normalize();
   return n;
 }
@@ -259,10 +258,10 @@ GMANPoint GMANDisk::getLocation(double u, double v) const {
   // A flat plate at z=height: u sweeps the angle, v sweeps the radius out
   // from the center (v=0) to the rim (v=1), matching the theta convention
   // every other quadric here uses.
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
-  RtFloat r = v * radius;
-  RtFloat x = r * cos(theta);
-  RtFloat y = r * sin(theta);
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto r = v * radius;
+  const auto x = r * cos(theta);
+  const auto y = r * sin(theta);
 
   return GMANPoint(x, y, height);
 }
@@ -271,21 +270,21 @@ GMANVector GMANDisk::getNormal(double /*u*/, double /*v*/) const {
   // dP/du x dP/dv for this parameterization is (0, 0, -r*radius*dtheta/du);
   // the disk's normal is that direction's sign, constant everywhere since
   // the surface is flat.
-  GMANVector n(0.0, 0.0, -1.0);
+  const auto n = GMANVector(0.0, 0.0, -1.0);
   return n;
 }
 
 RtFloat GMANDisk::area() const {
-  double const clampedThetaMax = GMANMin(GMANMax((double)thetamax, 0.0), 360.0);
-  double const thetaMaxRadians = clampedThetaMax / 360.0 * 2.0 * std::numbers::pi;
+  const auto clampedThetaMax = GMANMin(GMANMax((double)thetamax, 0.0), 360.0);
+  const auto thetaMaxRadians = clampedThetaMax / 360.0 * 2.0 * std::numbers::pi;
   return (RtFloat)(0.5 * (double)radius * (double)radius * thetaMaxRadians);
 }
 
 GMANPoint GMANDisk::samplePoint(double u1, double u2, GMANVector& normal) const {
-  double const clampedThetaMax = GMANMin(GMANMax((double)thetamax, 0.0), 360.0);
-  double const thetaMaxRadians = clampedThetaMax / 360.0 * 2.0 * std::numbers::pi;
-  double const r = (double)radius * sqrt(u1);
-  double const theta = u2 * thetaMaxRadians;
+  const auto clampedThetaMax = GMANMin(GMANMax((double)thetamax, 0.0), 360.0);
+  const auto thetaMaxRadians = clampedThetaMax / 360.0 * 2.0 * std::numbers::pi;
+  const auto r = (double)radius * sqrt(u1);
+  const auto theta = u2 * thetaMaxRadians;
   normal = GMANVector(0.0, 0.0, -1.0);
   return GMANPoint((RtFloat)(r * cos(theta)), (RtFloat)(r * sin(theta)), height);
 }
@@ -296,14 +295,14 @@ GMANPoint GMANDisk::samplePoint(double u1, double u2, GMANVector& normal) const 
 RtVoid GMANGeneralPolygon::copy(GMANGeneralPolygon const& gp) {
   nloop = gp.nloop;
   nvert = new RtInt[nloop];
-  for (int i = 0; i < nloop; i++)
+  for (auto i = 0; i < nloop; i++)
     nvert[i] = gp.nvert[i];
 }
 
 GMANGeneralPolygon::GMANGeneralPolygon(RtInt nl, RtInt nv[], GMANParameterList p) : GMANPrimDatStorage(p) {
   nloop = nl;
   nvert = new RtInt[nl];
-  for (int i = 0; i < nl; i++)
+  for (auto i = 0; i < nl; i++)
     nvert[i] = nv[i];
 }
 
@@ -331,42 +330,43 @@ GMANGeneralPolygon::~GMANGeneralPolygon() { delete[] nvert; }
 // phi(v), not to a fixed 0: P(u,v) = ( r(v)*cos(phi(v)+theta),
 // r(v)*sin(phi(v)+theta), z(v) ), r(v)=dist to axis, phi(v)=atan2(y,x).
 GMANPoint GMANHyperboloid::getLocation(double u, double v) const {
-  RtFloat xv = point1.getX() + v * (point2.getX() - point1.getX());
-  RtFloat yv = point1.getY() + v * (point2.getY() - point1.getY());
-  RtFloat zv = point1.getZ() + v * (point2.getZ() - point1.getZ());
+  const auto xv = point1.getX() + v * (point2.getX() - point1.getX());
+  const auto yv = point1.getY() + v * (point2.getY() - point1.getY());
+  const auto zv = point1.getZ() + v * (point2.getZ() - point1.getZ());
 
-  RtFloat r = sqrt(xv * xv + yv * yv);
-  RtFloat phi = atan2(yv, xv);
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto r = sqrt(xv * xv + yv * yv);
+  const auto phi = atan2(yv, xv);
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
 
   return GMANPoint(r * cos(phi + theta), r * sin(phi + theta), zv);
 }
 
 GMANVector GMANHyperboloid::getNormal(double u, double v) const {
-  RtFloat dx = point2.getX() - point1.getX();
-  RtFloat dy = point2.getY() - point1.getY();
-  RtFloat dz = point2.getZ() - point1.getZ();
+  const auto dx = point2.getX() - point1.getX();
+  const auto dy = point2.getY() - point1.getY();
+  const auto dz = point2.getZ() - point1.getZ();
 
-  RtFloat xv = point1.getX() + v * dx;
-  RtFloat yv = point1.getY() + v * dy;
+  const auto xv = point1.getX() + v * dx;
+  const auto yv = point1.getY() + v * dy;
 
-  RtFloat r = sqrt(xv * xv + yv * yv);
-  RtFloat phi = atan2(yv, xv);
+  const auto r = sqrt(xv * xv + yv * yv);
+  const auto phi = atan2(yv, xv);
   // Guard against the segment crossing the axis (r=0), where phi and its
   // derivative are undefined; a hyperboloid degenerate enough to do that
   // mid-surface is a malformed scene, not a case worth failing hard on.
-  RtFloat rSafe = (r < (RtFloat)RI_EPSILON) ? (RtFloat)RI_EPSILON : r;
+  const auto rSafe = (r < (RtFloat)RI_EPSILON) ? (RtFloat)RI_EPSILON : r;
 
-  RtFloat rPrime = (xv * dx + yv * dy) / rSafe;
-  RtFloat phiPrime = (xv * dy - yv * dx) / (rSafe * rSafe);
+  const auto rPrime = (xv * dx + yv * dy) / rSafe;
+  const auto phiPrime = (xv * dy - yv * dx) / (rSafe * rSafe);
 
-  RtFloat kt = thetamax / 360.0 * 2.0 * std::numbers::pi;
-  RtFloat angle = phi + u * kt;
+  const auto kt = thetamax / 360.0 * 2.0 * std::numbers::pi;
+  const auto angle = phi + u * kt;
 
-  GMANVector dPdu(-r * sin(angle) * kt, r * cos(angle) * kt, 0.0);
-  GMANVector dPdv(rPrime * cos(angle) - r * sin(angle) * phiPrime, rPrime * sin(angle) + r * cos(angle) * phiPrime, dz);
+  const auto dPdu = GMANVector(-r * sin(angle) * kt, r * cos(angle) * kt, 0.0);
+  const auto dPdv =
+      GMANVector(rPrime * cos(angle) - r * sin(angle) * phiPrime, rPrime * sin(angle) + r * cos(angle) * phiPrime, dz);
 
-  GMANVector n = dPdu.cross(dPdv);
+  auto n = dPdu.cross(dPdv);
   n.normalize();
   return n;
 }
@@ -383,7 +383,9 @@ int findSpan(int n, int p, double u, std::vector<RtFloat> const& U) {
   if (u >= U[n + 1]) {
     return n;
   }
-  int low = p, high = n + 1, mid = (low + high) / 2;
+  auto low = p;
+  auto high = n + 1;
+  auto mid = (low + high) / 2;
   while (u < U[mid] || u >= U[mid + 1]) {
     if (u < U[mid]) {
       high = mid;
@@ -401,16 +403,17 @@ int findSpan(int n, int p, double u, std::vector<RtFloat> const& U) {
 // risks a transcription bug the book's own indices do not have.
 void dersBasisFuns(int span, double u, int p, int nDeriv, std::vector<RtFloat> const& U,
                    std::vector<std::vector<double>>& ders) {
-  std::vector<std::vector<double>> ndu(p + 1, std::vector<double>(p + 1));
-  std::vector<double> left(p + 1), right(p + 1);
+  auto ndu = std::vector<std::vector<double>>(p + 1, std::vector<double>(p + 1));
+  auto left = std::vector<double>(p + 1);
+  auto right = std::vector<double>(p + 1);
   ndu[0][0] = 1.0;
-  for (int j = 1; j <= p; j++) {
+  for (auto j = 1; j <= p; j++) {
     left[j] = u - U[span + 1 - j];
     right[j] = U[span + j] - u;
-    double saved = 0.0;
-    for (int r = 0; r < j; r++) {
+    auto saved = 0.0;
+    for (auto r = 0; r < j; r++) {
       ndu[j][r] = right[r + 1] + left[j - r];
-      double temp = ndu[r][j - 1] / ndu[j][r];
+      const auto temp = ndu[r][j - 1] / ndu[j][r];
       ndu[r][j] = saved + right[r + 1] * temp;
       saved = left[j - r] * temp;
     }
@@ -418,24 +421,26 @@ void dersBasisFuns(int span, double u, int p, int nDeriv, std::vector<RtFloat> c
   }
 
   ders.assign(nDeriv + 1, std::vector<double>(p + 1, 0.0));
-  for (int j = 0; j <= p; j++) {
+  for (auto j = 0; j <= p; j++) {
     ders[0][j] = ndu[j][p];
   }
 
-  std::vector<std::vector<double>> a(2, std::vector<double>(p + 1));
-  for (int r = 0; r <= p; r++) {
-    int s1 = 0, s2 = 1;
+  auto a = std::vector<std::vector<double>>(2, std::vector<double>(p + 1));
+  for (auto r = 0; r <= p; r++) {
+    auto s1 = 0;
+    auto s2 = 1;
     a[0][0] = 1.0;
-    for (int k = 1; k <= nDeriv; k++) {
-      double d = 0.0;
-      int rk = r - k, pk = p - k;
+    for (auto k = 1; k <= nDeriv; k++) {
+      auto d = 0.0;
+      const auto rk = r - k;
+      const auto pk = p - k;
       if (r >= k) {
         a[s2][0] = a[s1][0] / ndu[pk + 1][rk];
         d = a[s2][0] * ndu[rk][pk];
       }
-      int j1 = (rk >= -1) ? 1 : -rk;
-      int j2 = (r - 1 <= pk) ? k - 1 : p - r;
-      for (int j = j1; j <= j2; j++) {
+      const auto j1 = (rk >= -1) ? 1 : -rk;
+      const auto j2 = (r - 1 <= pk) ? k - 1 : p - r;
+      for (auto j = j1; j <= j2; j++) {
         a[s2][j] = (a[s1][j] - a[s1][j - 1]) / ndu[pk + 1][rk + j];
         d += a[s2][j] * ndu[rk + j][pk];
       }
@@ -444,15 +449,15 @@ void dersBasisFuns(int span, double u, int p, int nDeriv, std::vector<RtFloat> c
         d += a[s2][k] * ndu[r][pk];
       }
       ders[k][r] = d;
-      int tmp = s1;
+      const auto tmp = s1;
       s1 = s2;
       s2 = tmp;
     }
   }
 
-  double factor = p;
-  for (int k = 1; k <= nDeriv; k++) {
-    for (int j = 0; j <= p; j++) {
+  auto factor = (double)p;
+  for (auto k = 1; k <= nDeriv; k++) {
+    for (auto j = 0; j <= p; j++) {
       ders[k][j] *= factor;
     }
     factor *= (p - k);
@@ -471,30 +476,30 @@ GMANNuPatch::GMANNuPatch(RtInt nu, RtInt uorder, RtFloat uknot[], RtFloat umin, 
       cpts(p, p + (std::size_t)nu * nv * (rational ? 4 : 3)) {}
 
 void GMANNuPatch::evaluate(double u, double v, GMANPoint& S, GMANVector& Su, GMANVector& Sv) const {
-  const double uu = umin + u * (umax - umin);
-  const double vv = vmin + v * (vmax - vmin);
+  const auto uu = umin + u * (umax - umin);
+  const auto vv = vmin + v * (vmax - vmin);
 
-  const int spanU = findSpan(nu - 1, uorder - 1, uu, uknot);
-  const int spanV = findSpan(nv - 1, vorder - 1, vv, vknot);
+  const auto spanU = findSpan(nu - 1, uorder - 1, uu, uknot);
+  const auto spanV = findSpan(nv - 1, vorder - 1, vv, vknot);
 
   std::vector<std::vector<double>> Nu, Nv;
   dersBasisFuns(spanU, uu, uorder - 1, 1, uknot, Nu);
   dersBasisFuns(spanV, vv, vorder - 1, 1, vknot, Nv);
 
-  const int pntSize = rational ? 4 : 3;
+  const auto pntSize = rational ? 4 : 3;
   double A[4] = {0.0, 0.0, 0.0, 0.0};
   double Au[4] = {0.0, 0.0, 0.0, 0.0};
   double Av[4] = {0.0, 0.0, 0.0, 0.0};
 
-  for (int b = 0; b < vorder; b++) {
-    const int j = spanV - vorder + 1 + b;
-    for (int a = 0; a < uorder; a++) {
-      const int i = spanU - uorder + 1 + a;
-      RtFloat const* cp = &cpts[(std::size_t)pntSize * (i + nu * j)];
-      const double basis = Nu[0][a] * Nv[0][b];
-      const double basisU = Nu[1][a] * Nv[0][b];
-      const double basisV = Nu[0][a] * Nv[1][b];
-      for (int c = 0; c < pntSize; c++) {
+  for (auto b = 0; b < vorder; b++) {
+    const auto j = spanV - vorder + 1 + b;
+    for (auto a = 0; a < uorder; a++) {
+      const auto i = spanU - uorder + 1 + a;
+      auto const* cp = &cpts[(std::size_t)pntSize * (i + nu * j)];
+      const auto basis = Nu[0][a] * Nv[0][b];
+      const auto basisU = Nu[1][a] * Nv[0][b];
+      const auto basisV = Nu[0][a] * Nv[1][b];
+      for (auto c = 0; c < pntSize; c++) {
         A[c] += basis * cp[c];
         Au[c] += basisU * cp[c];
         Av[c] += basisV * cp[c];
@@ -506,7 +511,7 @@ void GMANNuPatch::evaluate(double u, double v, GMANPoint& S, GMANVector& Su, GMA
     // Homogeneous "Pw": S = A/w; the quotient rule gives S_u = (A_u -
     // w_u*S)/w. RiNuPatchV rejects every non-positive "Pw" weight before
     // this evaluator ever runs, so w > 0 always -- no defensive guard here.
-    const double w = A[3];
+    const auto w = A[3];
     S = GMANPoint((RtFloat)(A[0] / w), (RtFloat)(A[1] / w), (RtFloat)(A[2] / w));
     Su = GMANVector((RtFloat)((Au[0] - Au[3] * S.getX()) / w), (RtFloat)((Au[1] - Au[3] * S.getY()) / w),
                     (RtFloat)((Au[2] - Au[3] * S.getZ()) / w));
@@ -531,7 +536,7 @@ GMANVector GMANNuPatch::getNormal(double u, double v) const {
   GMANVector Su, Sv;
   evaluate(u, v, S, Su, Sv);
 
-  GMANVector n = Su.cross(Sv);
+  auto n = Su.cross(Sv);
   n.normalize();
   return n;
 }
@@ -573,14 +578,14 @@ GMANVector GMANParaboloid::getNormal(double u, double v) const {
 ////  GMAN_PATCH.CPP
 ///////////////////////////////////////////////////////////////////////////////////////////////
 GMANPatch::GMANPatch(RtToken pat, RtFloat* p, GMANParameterList pl) : GMANPrimDatStorage(pl), pt(pat), bicubic(false) {
-  for (int i = 0; i < 4; i++) {
+  for (auto i = 0; i < 4; i++) {
     corner[i] = GMANPoint(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
   }
 }
 
 GMANPatch::GMANPatch(RtToken pat, RtFloat* p, GMANBasis const& b, GMANParameterList pl)
     : GMANPrimDatStorage(pl), pt(pat), bicubic(true), basis(b) {
-  for (int i = 0; i < 48; i++) {
+  for (auto i = 0; i < 48; i++) {
     cpts[i] = p[i];
   }
   cpts[48] = 0.0;
@@ -591,12 +596,12 @@ GMANPoint GMANPatch::getLocation(double u, double v) const {
     return basis.bicubic((RtFloat)u, (RtFloat)v, cpts);
   }
 
-  RtFloat uu = (RtFloat)u;
-  RtFloat vv = (RtFloat)v;
-  RtFloat w00 = (1 - uu) * (1 - vv);
-  RtFloat w10 = uu * (1 - vv);
-  RtFloat w01 = (1 - uu) * vv;
-  RtFloat w11 = uu * vv;
+  const auto uu = (RtFloat)u;
+  const auto vv = (RtFloat)v;
+  const auto w00 = (1 - uu) * (1 - vv);
+  const auto w10 = uu * (1 - vv);
+  const auto w01 = (1 - uu) * vv;
+  const auto w11 = uu * vv;
 
   return GMANPoint(w00 * corner[0].getX() + w10 * corner[1].getX() + w01 * corner[2].getX() + w11 * corner[3].getX(),
                    w00 * corner[0].getY() + w10 * corner[1].getY() + w01 * corner[2].getY() + w11 * corner[3].getY(),
@@ -608,13 +613,13 @@ GMANVector GMANPatch::getNormal(double u, double v) const {
     // GMANBasis::bicubic has no derivative of its own; central-difference
     // it instead. The evaluator is a cubic polynomial in u and v, defined
     // for any real argument, so sampling h past 0 or 1 needs no clamp.
-    const RtFloat h = (RtFloat)1.0e-4;
-    GMANPoint pu0 = basis.bicubic((RtFloat)(u - h), (RtFloat)v, cpts);
-    GMANPoint pu1 = basis.bicubic((RtFloat)(u + h), (RtFloat)v, cpts);
-    GMANPoint pv0 = basis.bicubic((RtFloat)u, (RtFloat)(v - h), cpts);
-    GMANPoint pv1 = basis.bicubic((RtFloat)u, (RtFloat)(v + h), cpts);
-    GMANVector dU(pu0, pu1);
-    GMANVector dV(pv0, pv1);
+    constexpr RtFloat h = (RtFloat)1.0e-4;
+    const auto pu0 = basis.bicubic((RtFloat)(u - h), (RtFloat)v, cpts);
+    const auto pu1 = basis.bicubic((RtFloat)(u + h), (RtFloat)v, cpts);
+    const auto pv0 = basis.bicubic((RtFloat)u, (RtFloat)(v - h), cpts);
+    const auto pv1 = basis.bicubic((RtFloat)u, (RtFloat)(v + h), cpts);
+    auto dU = GMANVector(pu0, pu1);
+    auto dV = GMANVector(pv0, pv1);
 
     // dU and dV carry a (2h) factor from the finite difference; crossing
     // them raw scales the result by (2h)^2 = 4e-8. Normalizing the
@@ -630,23 +635,23 @@ GMANVector GMANPatch::getNormal(double u, double v) const {
     // normal stays finite.
     dU.normalize();
     dV.normalize();
-    GMANVector n = dU.cross(dV);
+    auto n = dU.cross(dV);
     n.normalize();
     return n;
   }
 
-  RtFloat uu = (RtFloat)u;
-  RtFloat vv = (RtFloat)v;
+  const auto uu = (RtFloat)u;
+  const auto vv = (RtFloat)v;
 
-  GMANVector eu0(corner[0], corner[1]); // P(1,0) - P(0,0)
-  GMANVector eu1(corner[2], corner[3]); // P(1,1) - P(0,1)
-  GMANVector dU = eu0 * (1 - vv) + eu1 * vv;
+  const auto eu0 = GMANVector(corner[0], corner[1]); // P(1,0) - P(0,0)
+  const auto eu1 = GMANVector(corner[2], corner[3]); // P(1,1) - P(0,1)
+  const auto dU = eu0 * (1 - vv) + eu1 * vv;
 
-  GMANVector ev0(corner[0], corner[2]); // P(0,1) - P(0,0)
-  GMANVector ev1(corner[1], corner[3]); // P(1,1) - P(1,0)
-  GMANVector dV = ev0 * (1 - uu) + ev1 * uu;
+  const auto ev0 = GMANVector(corner[0], corner[2]); // P(0,1) - P(0,0)
+  const auto ev1 = GMANVector(corner[1], corner[3]); // P(1,1) - P(1,0)
+  const auto dV = ev0 * (1 - uu) + ev1 * uu;
 
-  GMANVector n = dU.cross(dV);
+  auto n = dU.cross(dV);
   n.normalize();
   return n;
 }
@@ -664,7 +669,7 @@ GMANPatchMesh::GMANPatchMesh(RtToken pat, RtFloat* p, RtInt u, RtToken uw, RtInt
       vPeriodic(strcmp(vw, RI_PERIODIC) == 0), bicubic(true), basis(b), cpts(p, p + (std::size_t)u * v * 3) {}
 
 GMANPoint GMANPatchMesh::point(RtInt i, RtInt j) const {
-  const RtFloat* p = &cpts[3 * (i + nu * j)];
+  auto const* p = &cpts[3 * (i + nu * j)];
   return GMANPoint(p[0], p[1], p[2]);
 }
 
@@ -674,16 +679,16 @@ GMANPoint GMANPatchMesh::point(RtInt i, RtInt j) const {
 // sub-patch rather than the leading edge of one that does not exist.
 void GMANPatchMesh::bilinearPatch(double u, double v, GMANPoint& p00, GMANPoint& p10, GMANPoint& p01, GMANPoint& p11,
                                   RtFloat& newU, RtFloat& newV) const {
-  RtInt nbupatch = uPeriodic ? nu : nu - 1;
-  RtInt nbvpatch = vPeriodic ? nv : nv - 1;
+  const auto nbupatch = uPeriodic ? nu : nu - 1;
+  const auto nbvpatch = vPeriodic ? nv : nv - 1;
 
-  RtInt patchUStart = (RtInt)floor(u * nbupatch);
+  auto patchUStart = (RtInt)floor(u * nbupatch);
   if (patchUStart < 0) {
     patchUStart = 0;
   } else if (patchUStart >= nbupatch) {
     patchUStart = nbupatch - 1;
   }
-  RtInt patchVStart = (RtInt)floor(v * nbvpatch);
+  auto patchVStart = (RtInt)floor(v * nbvpatch);
   if (patchVStart < 0) {
     patchVStart = 0;
   } else if (patchVStart >= nbvpatch) {
@@ -693,8 +698,8 @@ void GMANPatchMesh::bilinearPatch(double u, double v, GMANPoint& p00, GMANPoint&
   newU = (RtFloat)(u * nbupatch - patchUStart);
   newV = (RtFloat)(v * nbvpatch - patchVStart);
 
-  RtInt u1 = (patchUStart + 1 >= nu) ? patchUStart + 1 - nu : patchUStart + 1;
-  RtInt v1 = (patchVStart + 1 >= nv) ? patchVStart + 1 - nv : patchVStart + 1;
+  const auto u1 = (patchUStart + 1 >= nu) ? patchUStart + 1 - nu : patchUStart + 1;
+  const auto v1 = (patchVStart + 1 >= nv) ? patchVStart + 1 - nv : patchVStart + 1;
 
   p00 = point(patchUStart, patchVStart);
   p10 = point(u1, patchVStart);
@@ -711,10 +716,10 @@ GMANPoint GMANPatchMesh::getLocation(double u, double v) const {
   RtFloat newU, newV;
   bilinearPatch(u, v, p00, p10, p01, p11, newU, newV);
 
-  RtFloat w00 = (1 - newU) * (1 - newV);
-  RtFloat w10 = newU * (1 - newV);
-  RtFloat w01 = (1 - newU) * newV;
-  RtFloat w11 = newU * newV;
+  const auto w00 = (1 - newU) * (1 - newV);
+  const auto w10 = newU * (1 - newV);
+  const auto w01 = (1 - newU) * newV;
+  const auto w11 = newU * newV;
 
   return GMANPoint(w00 * p00.getX() + w10 * p10.getX() + w01 * p01.getX() + w11 * p11.getX(),
                    w00 * p00.getY() + w10 * p10.getY() + w01 * p01.getY() + w11 * p11.getY(),
@@ -728,17 +733,17 @@ GMANVector GMANPatchMesh::getNormal(double u, double v) const {
     // step-size factor. Its own comment records why the fixed step still
     // underflows at large coordinate magnitudes -- unfixed here for the
     // same reason.
-    const RtFloat h = (RtFloat)1.0e-4;
-    RtFloat const* pts = cpts.data();
-    GMANPoint pu0 = basis.bicubicMesh((RtFloat)(u - h), (RtFloat)v, nu, uPeriodic, nv, vPeriodic, pts);
-    GMANPoint pu1 = basis.bicubicMesh((RtFloat)(u + h), (RtFloat)v, nu, uPeriodic, nv, vPeriodic, pts);
-    GMANPoint pv0 = basis.bicubicMesh((RtFloat)u, (RtFloat)(v - h), nu, uPeriodic, nv, vPeriodic, pts);
-    GMANPoint pv1 = basis.bicubicMesh((RtFloat)u, (RtFloat)(v + h), nu, uPeriodic, nv, vPeriodic, pts);
-    GMANVector dU(pu0, pu1);
-    GMANVector dV(pv0, pv1);
+    constexpr RtFloat h = (RtFloat)1.0e-4;
+    auto const* pts = cpts.data();
+    const auto pu0 = basis.bicubicMesh((RtFloat)(u - h), (RtFloat)v, nu, uPeriodic, nv, vPeriodic, pts);
+    const auto pu1 = basis.bicubicMesh((RtFloat)(u + h), (RtFloat)v, nu, uPeriodic, nv, vPeriodic, pts);
+    const auto pv0 = basis.bicubicMesh((RtFloat)u, (RtFloat)(v - h), nu, uPeriodic, nv, vPeriodic, pts);
+    const auto pv1 = basis.bicubicMesh((RtFloat)u, (RtFloat)(v + h), nu, uPeriodic, nv, vPeriodic, pts);
+    auto dU = GMANVector(pu0, pu1);
+    auto dV = GMANVector(pv0, pv1);
     dU.normalize();
     dV.normalize();
-    GMANVector n = dU.cross(dV);
+    auto n = dU.cross(dV);
     n.normalize();
     return n;
   }
@@ -747,15 +752,15 @@ GMANVector GMANPatchMesh::getNormal(double u, double v) const {
   RtFloat newU, newV;
   bilinearPatch(u, v, p00, p10, p01, p11, newU, newV);
 
-  GMANVector eu0(p00, p10);
-  GMANVector eu1(p01, p11);
-  GMANVector dU = eu0 * (1 - newV) + eu1 * newV;
+  const auto eu0 = GMANVector(p00, p10);
+  const auto eu1 = GMANVector(p01, p11);
+  const auto dU = eu0 * (1 - newV) + eu1 * newV;
 
-  GMANVector ev0(p00, p01);
-  GMANVector ev1(p10, p11);
-  GMANVector dV = ev0 * (1 - newU) + ev1 * newU;
+  const auto ev0 = GMANVector(p00, p01);
+  const auto ev1 = GMANVector(p10, p11);
+  const auto dV = ev0 * (1 - newU) + ev1 * newU;
 
-  GMANVector n = dU.cross(dV);
+  auto n = dU.cross(dV);
   n.normalize();
   return n;
 }
@@ -764,22 +769,21 @@ GMANVector GMANPatchMesh::getNormal(double u, double v) const {
 ////  GMAN_POINTSGENERALPOLYGONS.CPP
 ///////////////////////////////////////////////////////////////////////////////////////////////
 RtVoid GMANPointsGeneralPolygons::copy(GMANPointsGeneralPolygons const& pgp) {
-  int i;
-  int j = 0;
+  auto j = 0;
   npolys = pgp.npolys;
   nloops = new RtInt[npolys];
-  for (i = 0; i < npolys; i++) {
+  for (auto i = 0; i < npolys; i++) {
     nloops[i] = pgp.nloops[i];
     j += nloops[i];
   }
-  int k = 0;
+  auto k = 0;
   nvertices = new RtInt[j];
-  for (i = 0; i < j; i++) {
+  for (auto i = 0; i < j; i++) {
     nvertices[i] = pgp.nvertices[i];
     k += nvertices[i];
   }
   vertices = new RtInt[k];
-  for (i = 0; i < k; i++) {
+  for (auto i = 0; i < k; i++) {
     vertices[i] = pgp.vertices[i];
   }
 }
@@ -792,43 +796,41 @@ RtVoid GMANPointsGeneralPolygons::destroy() {
 
 GMANPointsGeneralPolygons::GMANPointsGeneralPolygons(RtInt np, RtInt nl[], RtInt nv[], RtInt v[], GMANParameterList p)
     : GMANPrimDatStorage(p) {
-  int i;
-  int j = 0;
+  auto j = 0;
   npolys = np;
   nloops = new RtInt[npolys];
-  for (i = 0; i < npolys; i++) {
+  for (auto i = 0; i < npolys; i++) {
     nloops[i] = nl[i];
     j += nloops[i];
   }
-  int k = 0;
+  auto k = 0;
   nvertices = new RtInt[j];
-  for (i = 0; i < j; i++) {
+  for (auto i = 0; i < j; i++) {
     nvertices[i] = nv[i];
     k += nvertices[i];
   }
   vertices = new RtInt[k];
-  for (i = 0; i < k; i++) {
+  for (auto i = 0; i < k; i++) {
     vertices[i] = v[i];
   }
 }
 
 GMANPointsGeneralPolygons::GMANPointsGeneralPolygons(GMANPointsGeneralPolygons const& pgp) : GMANPrimDatStorage(pgp) {
-  int i;
-  int j = 0;
+  auto j = 0;
   npolys = pgp.npolys;
   nloops = new RtInt[npolys];
-  for (i = 0; i < npolys; i++) {
+  for (auto i = 0; i < npolys; i++) {
     nloops[i] = pgp.nloops[i];
     j += nloops[i];
   }
-  int k = 0;
+  auto k = 0;
   nvertices = new RtInt[j];
-  for (i = 0; i < j; i++) {
+  for (auto i = 0; i < j; i++) {
     nvertices[i] = pgp.nvertices[i];
     k += nvertices[i];
   }
   vertices = new RtInt[k];
-  for (i = 0; i < k; i++) {
+  for (auto i = 0; i < k; i++) {
     vertices[i] = pgp.vertices[i];
   }
 }
@@ -850,15 +852,15 @@ GMANPointsGeneralPolygons::~GMANPointsGeneralPolygons() { destroy(); }
 ////  GMAN_POINTSPOLYGONS.CPP
 ///////////////////////////////////////////////////////////////////////////////////////////////
 RtVoid GMANPointsPolygons::copy(GMANPointsPolygons const& pp) {
-  int j = 0, i;
+  auto j = 0;
   npolys = pp.npolys;
   nvertices = new RtInt[npolys];
-  for (i = 0; i < npolys; i++) {
+  for (auto i = 0; i < npolys; i++) {
     nvertices[i] = pp.nvertices[i];
     j += nvertices[i];
   }
   vertices = new RtInt[j];
-  for (i = 0; i < j; i++)
+  for (auto i = 0; i < j; i++)
     vertices[i] = pp.vertices[i];
 }
 RtVoid GMANPointsPolygons::destroy() {
@@ -867,15 +869,15 @@ RtVoid GMANPointsPolygons::destroy() {
 }
 
 GMANPointsPolygons::GMANPointsPolygons(RtInt np, RtInt nv[], RtInt v[], GMANParameterList p) : GMANPrimDatStorage(p) {
-  int i, j = 0;
+  auto j = 0;
   npolys = np;
   nvertices = new RtInt[npolys];
-  for (i = 0; i < npolys; i++) {
+  for (auto i = 0; i < npolys; i++) {
     nvertices[i] = nv[i];
     j += nvertices[i];
   }
   vertices = new RtInt[j];
-  for (i = 0; i < j; i++)
+  for (auto i = 0; i < j; i++)
     vertices[i] = v[i];
 }
 
@@ -903,16 +905,16 @@ GMANPoint GMANSphere::getLocation(double u, double v) const {
   // the two poles; RiSphere 1 -0.5 1 360 (a partial sphere) is why this
   // can't just be "phi = v*2*pi" -- that always swept a full latitude
   // circle regardless of zmin/zmax.
-  RtFloat phimin = (RtFloat)asin(GMANClamp<double>(zmin / radius, -1.0, 1.0));
-  RtFloat phimax = (RtFloat)asin(GMANClamp<double>(zmax / radius, -1.0, 1.0));
+  const auto phimin = (RtFloat)asin(GMANClamp<double>(zmin / radius, -1.0, 1.0));
+  const auto phimax = (RtFloat)asin(GMANClamp<double>(zmax / radius, -1.0, 1.0));
 
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
-  RtFloat phi = phimin + v * (phimax - phimin);
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto phi = phimin + v * (phimax - phimin);
 
-  RtFloat cosPhi = cos(phi);
-  RtFloat x = radius * cosPhi * cos(theta);
-  RtFloat y = radius * cosPhi * sin(theta);
-  RtFloat z = radius * sin(phi);
+  const auto cosPhi = cos(phi);
+  const auto x = radius * cosPhi * cos(theta);
+  const auto y = radius * cosPhi * sin(theta);
+  const auto z = radius * sin(phi);
 
   return GMANPoint(x, y, z);
 }
@@ -920,26 +922,26 @@ GMANPoint GMANSphere::getLocation(double u, double v) const {
 GMANVector GMANSphere::getNormal(double u, double v) const {
   // A sphere is centered at its local origin, so the outward normal is
   // simply the radial direction: normalize(P).
-  GMANPoint p = getLocation(u, v);
-  GMANVector n(p.getX(), p.getY(), p.getZ());
+  const auto p = getLocation(u, v);
+  auto n = GMANVector(p.getX(), p.getY(), p.getZ());
   n.normalize();
   return n;
 }
 
 RtFloat GMANSphere::area() const {
-  double const clampedThetaMax = GMANMin(GMANMax((double)thetamax, 0.0), 360.0);
-  double const thetaMaxRadians = clampedThetaMax / 360.0 * 2.0 * std::numbers::pi;
+  const auto clampedThetaMax = GMANMin(GMANMax((double)thetamax, 0.0), 360.0);
+  const auto thetaMaxRadians = clampedThetaMax / 360.0 * 2.0 * std::numbers::pi;
   return (RtFloat)((double)radius * ((double)zmax - (double)zmin) * thetaMaxRadians);
 }
 
 GMANPoint GMANSphere::samplePoint(double u1, double u2, GMANVector& normal) const {
-  double const clampedThetaMax = GMANMin(GMANMax((double)thetamax, 0.0), 360.0);
-  double const thetaMaxRadians = clampedThetaMax / 360.0 * 2.0 * std::numbers::pi;
-  double const z = (double)zmin + u1 * ((double)zmax - (double)zmin);
-  double const theta = u2 * thetaMaxRadians;
-  double const r = sqrt(GMANMax(0.0, (double)radius * (double)radius - z * z));
+  const auto clampedThetaMax = GMANMin(GMANMax((double)thetamax, 0.0), 360.0);
+  const auto thetaMaxRadians = clampedThetaMax / 360.0 * 2.0 * std::numbers::pi;
+  const auto z = (double)zmin + u1 * ((double)zmax - (double)zmin);
+  const auto theta = u2 * thetaMaxRadians;
+  const auto r = sqrt(GMANMax(0.0, (double)radius * (double)radius - z * z));
 
-  GMANPoint const point((RtFloat)(r * cos(theta)), (RtFloat)(r * sin(theta)), (RtFloat)z);
+  const auto point = GMANPoint((RtFloat)(r * cos(theta)), (RtFloat)(r * sin(theta)), (RtFloat)z);
   normal = GMANVector(point.getX(), point.getY(), point.getZ());
   normal.normalize();
   return point;
@@ -958,21 +960,23 @@ GMANSubdivisionMesh::GMANSubdivisionMesh(RtToken schm, RtInt nf, RtInt nverts[],
   counter = new RtInt;
   *counter = 1;
 
-  int i, j, k;
   scheme = schm;
   nfaces = nf;
   nvertices = new RtInt[nfaces];
-  for (i = 0, j = 0; i < nfaces; i++) {
+  auto j = 0;
+  for (auto i = 0; i < nfaces; i++) {
     nvertices[i] = nverts[i];
     j += nverts[i];
   }
   vertices = new RtInt[j];
-  for (i = 0; i < j; i++)
+  for (auto i = 0; i < j; i++)
     vertices[i] = verts[i];
 
   ntags = ntgs;
   tags = new GMANSubdivisionTag*[ntags];
-  for (i = j = k = 0; i < ntags; i++) {
+  j = 0;
+  auto k = 0;
+  for (auto i = 0; i < ntags; i++) {
     tags[i] = new GMANSubdivisionTag(tgs[i], numargs[i * 2], numargs[i * 2 + 1], &iargs[j], &fargs[k]);
     j += numargs[i * 2];
     k += numargs[i * 2 + 1];
@@ -1010,7 +1014,7 @@ RtVoid GMANSubdivisionMesh::destroy() {
     delete counter;
     delete[] nvertices;
     delete[] vertices;
-    for (int i = 0; i < ntags; i++)
+    for (auto i = 0; i < ntags; i++)
       delete tags[i];
     delete[] tags;
   }
@@ -1020,13 +1024,13 @@ RtVoid GMANSubdivisionMesh::destroy() {
 ////  GMAN_TORUS.CPP
 ///////////////////////////////////////////////////////////////////////////////
 GMANPoint GMANTorus::getLocation(double u, double v) const {
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
-  RtFloat phi = (phimin + (phimax - phimin) * v) / 360.0 * 2.0 * std::numbers::pi;
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto phi = (phimin + (phimax - phimin) * v) / 360.0 * 2.0 * std::numbers::pi;
 
-  RtFloat factor = majorradius + minorradius * cos(phi);
-  RtFloat x = factor * cos(theta);
-  RtFloat y = factor * sin(theta);
-  RtFloat z = minorradius * sin(phi);
+  const auto factor = majorradius + minorradius * cos(phi);
+  const auto x = factor * cos(theta);
+  const auto y = factor * sin(theta);
+  const auto z = minorradius * sin(phi);
 
   return GMANPoint(x, y, z);
 }
@@ -1035,11 +1039,11 @@ GMANVector GMANTorus::getNormal(double u, double v) const {
   // The tube cross-section is itself a circle, so the outward normal only
   // depends on phi (position around the tube) and theta (position around
   // the major radius) -- not on majorradius/minorradius's magnitudes.
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
-  RtFloat phi = (phimin + (phimax - phimin) * v) / 360.0 * 2.0 * std::numbers::pi;
-  RtFloat cosPhi = cos(phi);
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto phi = (phimin + (phimax - phimin) * v) / 360.0 * 2.0 * std::numbers::pi;
+  const auto cosPhi = cos(phi);
 
-  GMANVector n(cosPhi * cos(theta), cosPhi * sin(theta), sin(phi));
+  auto n = GMANVector(cosPhi * cos(theta), cosPhi * sin(theta), sin(phi));
   n.normalize();
   return n;
 }

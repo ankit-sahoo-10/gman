@@ -308,8 +308,7 @@ std::size_t findEar(std::vector<GMANPoint> const& ring, std::vector<RtInt> const
 
     auto degenerate = orient[i] <= kTriangulationTolerance;
     auto containsReflex = false;
-    for (std::vector<RtInt>::const_iterator it = reflex.begin(); !degenerate && !containsReflex && it != reflex.end();
-         ++it) {
+    for (auto it = reflex.begin(); !degenerate && !containsReflex && it != reflex.end(); ++it) {
       auto idx = *it;
       if (idx == iPrev || idx == iCur || idx == iNext) {
         continue;
@@ -757,11 +756,13 @@ RtInt nearestCrossedEdge(std::vector<GMANPoint> const& vertexPositions, std::vec
   for (auto e = 0; e < ringSize; e++) {
     auto const& a = vertexPositions[ring[e]];
     auto const& b = vertexPositions[ring[(e + 1) % ringSize]];
-    RtFloat av = frame.projV(a), bv = frame.projV(b);
+    const auto av = frame.projV(a);
+    const auto bv = frame.projV(b);
     if ((av > mv) == (bv > mv)) {
       continue; // does not cross the ray's line
     }
-    RtFloat au = frame.projU(a), bu = frame.projU(b);
+    const auto au = frame.projU(a);
+    const auto bu = frame.projU(b);
     auto crossU = au + (mv - av) / (bv - av) * (bu - au);
     if (crossU <= mu) {
       continue; // behind the ray's origin
@@ -1293,7 +1294,6 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
                                                                      GMANAttributes const& attr,
                                                                      GMANTextureCoordinates const& corners,
                                                                      GMANOptions const& opt) {
-  int i, j;
   auto sides = attr.getSides();
   auto orientation = attr.getOrientation();
 
@@ -1322,17 +1322,17 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
   auto* surface = new GMANSurface(body);
   body->setSurface(surface);
 
-  for (i = 0; i < (gman::kParametricDiceCount + 1) * (gman::kParametricDiceCount + 1); i++) {
+  for (auto i = 0; i < (gman::kParametricDiceCount + 1) * (gman::kParametricDiceCount + 1); i++) {
     vertices[i] = new GMANVertex();
   }
 
-  for (i = 0; i <= gman::kParametricDiceCount; i++) {
-    for (j = 0; j <= gman::kParametricDiceCount; j++) {
+  for (auto i = 0; i <= gman::kParametricDiceCount; i++) {
+    for (auto j = 0; j <= gman::kParametricDiceCount; j++) {
       // Create a vertex
       auto u = i / (double)gman::kParametricDiceCount;
       auto v = j / (double)gman::kParametricDiceCount;
       auto location = t.apply(p->getLocation(u, v));
-      GMANVector objectNormal = p->getNormal(u, v);
+      const auto objectNormal = p->getNormal(u, v);
       auto normal = GMANVector(
           ctmInv[0][0] * objectNormal.getX() + ctmInv[0][1] * objectNormal.getY() + ctmInv[0][2] * objectNormal.getZ(),
           ctmInv[1][0] * objectNormal.getX() + ctmInv[1][1] * objectNormal.getY() + ctmInv[1][2] * objectNormal.getZ(),
@@ -1358,8 +1358,8 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
   // long after this function returns, so geometry is unaffected either
   // way -- only RiSides 1 culling would read the resulting near-zero,
   // direction-free normal and cull or keep faces at random.
-  for (i = 0; i < gman::kParametricDiceCount; i++) {
-    for (j = 0; j < gman::kParametricDiceCount; j++) {
+  for (auto i = 0; i < gman::kParametricDiceCount; i++) {
+    for (auto j = 0; j < gman::kParametricDiceCount; j++) {
       GMANVertex* faceVertices[4];
       faceVertices[0] = vertices[(gman::kParametricDiceCount + 1) * i + j];
       faceVertices[1] = vertices[(gman::kParametricDiceCount + 1) * i + (j + 1)];
@@ -1375,10 +1375,10 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
     }
   }
 
-  for (i = 0; i < (gman::kParametricDiceCount + 1) * (gman::kParametricDiceCount + 1) - 1; i++) {
+  for (auto i = 0; i < (gman::kParametricDiceCount + 1) * (gman::kParametricDiceCount + 1) - 1; i++) {
     vertices[i]->setNext(vertices[i + 1]);
   }
-  for (i = 0; i < gman::kParametricDiceCount * gman::kParametricDiceCount - 1; i++) {
+  for (auto i = 0; i < gman::kParametricDiceCount * gman::kParametricDiceCount - 1; i++) {
     faces[i]->setNext(faces[i + 1]);
   }
   surface->setFace(faces[0]);
