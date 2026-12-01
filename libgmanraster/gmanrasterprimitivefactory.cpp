@@ -195,7 +195,7 @@ RtFloat bilerpCorner(double u, double v, RtFloat c00, RtFloat c10, RtFloat c01, 
 gman::SurfacePoint vertexSurfacePoint(GMANPoint const& location, GMANNormal const& shadingNormal,
                                       GMANNormal const& faceNormal, RtFloat u, RtFloat v, RtFloat s, RtFloat t) {
   GMANVector const& face = faceNormal;
-  GMANVector const geometric = face.dot(shadingNormal) < (RtFloat)0.0 ? -face : face;
+  const auto geometric = face.dot(shadingNormal) < (RtFloat)0.0 ? -face : face;
   gman::SurfacePoint point;
   point.P = location;
   point.N = shadingNormal;
