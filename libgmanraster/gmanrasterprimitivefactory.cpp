@@ -1051,6 +1051,50 @@ void appendFace(GMANBody* faceBody, GMANVertex* faceVert, GMANBody*& bodyHead, G
   vertTail = last;
 }
 
+std::vector<int> weldRepresentatives(gman::ParametricEdges const& edges) {
+  constexpr auto last = gman::kParametricDiceCount;
+  constexpr auto side = last + 1;
+  auto representative = std::vector<int>(side * side);
+  for (auto index = 0; index < side * side; index++) {
+    representative[index] = index;
+  }
+
+  const auto root = [&representative](int index) {
+    while (representative[index] != index) {
+      index = representative[index];
+    }
+    return index;
+  };
+  const auto join = [&representative, &root](int a, int b) {
+    const auto rootA = root(a);
+    const auto rootB = root(b);
+    representative[std::max(rootA, rootB)] = std::min(rootA, rootB);
+  };
+
+  for (auto i = 0; i <= last; i++) {
+    for (auto j = 0; j <= last; j++) {
+      const auto index = side * i + j;
+      if (edges.uClosed && i == last) {
+        join(index, j);
+      }
+      if (edges.vClosed && j == last) {
+        join(index, side * i);
+      }
+      if (edges.vMinCollapsed && j == 0) {
+        join(index, 0);
+      }
+      if (edges.vMaxCollapsed && j == last) {
+        join(index, last);
+      }
+    }
+  }
+
+  for (auto index = 0; index < side * side; index++) {
+    representative[index] = root(index);
+  }
+  return representative;
+}
+
 } // namespace
 
 /*
@@ -1315,6 +1359,9 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
   const auto appearance = gman::appearanceOf(attr);
   const auto cameraToWorld = opt.getCameraToWorld();
 
+  const auto edges = p->edges();
+  const auto representatives = weldRepresentatives(edges);
+
   auto vertices = std::vector<GMANVertex*>((gman::kParametricDiceCount + 1) * (gman::kParametricDiceCount + 1));
   std::vector<GMANFace*> faces;
   faces.reserve((std::size_t)gman::kParametricDiceCount * (std::size_t)gman::kParametricDiceCount);
@@ -1331,15 +1378,19 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
       // Create a vertex
       auto u = i / (double)gman::kParametricDiceCount;
       auto v = j / (double)gman::kParametricDiceCount;
-      auto location = t.apply(p->getLocation(u, v));
       const auto objectNormal = p->getNormal(u, v);
       auto normal = GMANVector(
           ctmInv[0][0] * objectNormal.getX() + ctmInv[0][1] * objectNormal.getY() + ctmInv[0][2] * objectNormal.getZ(),
           ctmInv[1][0] * objectNormal.getX() + ctmInv[1][1] * objectNormal.getY() + ctmInv[1][2] * objectNormal.getZ(),
           ctmInv[2][0] * objectNormal.getX() + ctmInv[2][1] * objectNormal.getY() + ctmInv[2][2] * objectNormal.getZ());
       normal.normalize();
-      auto* vertex = vertices[(gman::kParametricDiceCount + 1) * i + j];
-      vertex->setLocation(location);
+      const auto index = (gman::kParametricDiceCount + 1) * i + j;
+      auto* vertex = vertices[index];
+      if (representatives[index] == index) {
+        vertex->setLocation(t.apply(p->getLocation(u, v)));
+      } else {
+        vertex->setLocation(vertices[representatives[index]]->getLocation());
+      }
       vertex->setNormal(normal);
 
       auto shadingNormal = GMANNormal(normal.getX(), normal.getY(), normal.getZ());
@@ -1368,9 +1419,17 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
       // Geometric normal, computed from the already-transformed (camera
       // space) vertices: cross(e1', e2') for e'=e*M is proportional to
       // (e1 x e2) transformed by M's inverse transpose, so this needs no
-      // separate normal transform. RiSides/RiOrientation travel with the
+      // separate normal transform. A face on a collapsed v = 1 edge has
+      // its second and third corners at one point; rotating its corners
+      // puts the triangle's three distinct vertices first and keeps the
+      // winding, so the cross product reads two real edges instead of
+      // rounding noise. RiSides/RiOrientation travel with the
       // face so gman::faceVisible can answer without depending on renderer-global
       // state that may differ across attribute blocks.
+      if (edges.vMaxCollapsed && j == gman::kParametricDiceCount - 1 &&
+          faceVertices[1]->getLocation() == faceVertices[2]->getLocation()) {
+        std::rotate(faceVertices, faceVertices + GMAN_NFACE_VERTS - 1, faceVertices + GMAN_NFACE_VERTS);
+      }
       addFace(faces, faceVertices, surface, sides, orientation);
     }
   }
