@@ -3107,6 +3107,17 @@ set_tests_properties(hyperboloidflatannulus PROPERTIES
   LABELS unit
   TIMEOUT 30)
 
+# GMANHyperboloid::getNormal where the segment ends on the z axis: the
+# hyperboloid that sweeps Cone 1 1 360 matches the cone's normal, apex
+# included.
+add_executable(gman_hyperboloidaxisnormal hyperboloidaxisnormal_test.cpp)
+target_link_libraries(gman_hyperboloidaxisnormal PRIVATE gman)
+
+add_test(NAME hyperboloidaxisnormal COMMAND gman_hyperboloidaxisnormal)
+set_tests_properties(hyperboloidaxisnormal PROPERTIES
+  LABELS unit
+  TIMEOUT 30)
+
 # GMANRayTorus::intersect, linked against
 # gman_ray for the same reason as gman_raysphere above.
 add_executable(gman_raytorus raytorus_test.cpp)

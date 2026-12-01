@@ -428,6 +428,10 @@ GMANPoint GMANHyperboloid::getLocation(double u, double v) const {
 }
 
 GMANVector GMANHyperboloid::getNormal(double u, double v) const {
+  // dP/du x dP/dv is r * kt * (cos(phi+theta)*dz, sin(phi+theta)*dz,
+  // -(cos(phi)*dx + sin(phi)*dy)), kt being the sweep in radians. Dividing
+  // out r keeps the normal defined where the segment ends on the axis; kt's
+  // sign keeps the orientation of the cross product.
   const auto dx = point2.getX() - point1.getX();
   const auto dy = point2.getY() - point1.getY();
   const auto dz = point2.getZ() - point1.getZ();
@@ -435,24 +439,18 @@ GMANVector GMANHyperboloid::getNormal(double u, double v) const {
   const auto xv = point1.getX() + v * dx;
   const auto yv = point1.getY() + v * dy;
 
-  const auto r = sqrt(xv * xv + yv * yv);
-  const auto phi = atan2(yv, xv);
-  // Guard against the segment crossing the axis (r=0), where phi and its
-  // derivative are undefined; a hyperboloid degenerate enough to do that
-  // mid-surface is a malformed scene, not a case worth failing hard on.
-  const auto rSafe = (r < (RtFloat)RI_EPSILON) ? (RtFloat)RI_EPSILON : r;
-
-  const auto rPrime = (xv * dx + yv * dy) / rSafe;
-  const auto phiPrime = (xv * dy - yv * dx) / (rSafe * rSafe);
+  // On the axis phi is undefined; the surface lies along d from point1's
+  // end and along -d from point2's end.
+  auto phi = std::atan2(yv, xv);
+  if (xv == 0.0 && yv == 0.0)
+    phi = std::atan2(dy, dx) + (v > 0.5 ? std::numbers::pi : 0.0);
 
   const auto kt = thetamax / 360.0 * 2.0 * std::numbers::pi;
   const auto angle = phi + u * kt;
+  const auto orientation = kt < 0.0 ? -1.0 : 1.0;
 
-  const auto dPdu = GMANVector(-r * sin(angle) * kt, r * cos(angle) * kt, 0.0);
-  const auto dPdv =
-      GMANVector(rPrime * cos(angle) - r * sin(angle) * phiPrime, rPrime * sin(angle) + r * cos(angle) * phiPrime, dz);
-
-  auto n = dPdu.cross(dPdv);
+  auto n = GMANVector(orientation * std::cos(angle) * dz, orientation * std::sin(angle) * dz,
+                      -orientation * (std::cos(phi) * dx + std::sin(phi) * dy));
   n.normalize();
   return n;
 }
