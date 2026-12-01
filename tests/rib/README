@@ -944,6 +944,39 @@ drawn in; red alone (column 30, row 100) reads (255, 0, 0, 255). Comment lines o
 it rewrites the `Opacity` line. Registered in `tests/zbuffercomposite_test.cpp`, which renders each variant under
 `gmanzbuffer` and `gmanraytracer` and holds both to one expectation. Not third-party.
 
+## diceweld_sphere.rib
+
+A transparent full `Sphere 1 -1 1 360` (Os 0.5, green) at the origin before a red opaque quad at world z 5, in
+`zbuffercomposite.rib`'s frame. Every pixel inside the silhouette reads two layers over the red, (64, 191, 0, 255).
+Registered in `tests/diceweldrender_test.cpp` under `gmanzbuffer` and `gmanraytracer`. Not third-party.
+
+## diceweld_disk.rib
+
+The same frame around a transparent full `Disk 0 1 360`. Every pixel inside the silhouette reads one layer over the
+red, (127, 127, 0, 255). Registered in `tests/diceweldrender_test.cpp` under `gmanzbuffer` and `gmanraytracer`. Not
+third-party.
+
+## diceweld_paraboloid.rib
+
+The same frame around a transparent full `Paraboloid 1 0 1 360`, whose axis is the camera's and whose seam angle keeps a
+rounding gap the dicer must close. A ray meets the surface once, so every pixel inside the silhouette reads one layer.
+Registered in `tests/diceweldrender_test.cpp` under `gmanzbuffer` and `gmanraytracer`. Not third-party.
+
+## diceweld_pole.rib
+
+The same frame around a transparent one-sided (`Sides 1`) full sphere. Both poles project to the image centre and every
+pixel inside the silhouette reads one layer, so a back face of the far pole's fan that survives culling reads two.
+Registered in `tests/diceweldrender_test.cpp` under `gmanzbuffer` only: the ray tracer does not read `RiSides` and
+reads two layers everywhere on it. Not third-party.
+
+## diceweld_texture.rib
+
+`tests/rib/texcoords/disk_texturecoordinates.rib`'s frame and checker map (`tests/checkertexture.h`) around a full
+`Disk 0 1 360` under the default texture corners, so a vertex's `s` is its `u`. The pixel (115, 103), inside the last
+`u` strip at a radius of 0.8, reads the checker's white texel for `s` near 1. A closing column copied whole from the
+first column would shade at `s` 0 and read blue-tinted there. Registered in `tests/diceweldrender_test.cpp` under
+`gmanzbuffer` only. Not third-party.
+
 ## corpus/
 
 Real RIB from third-party software, fetched once and checked in so tests are

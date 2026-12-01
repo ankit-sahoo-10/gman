@@ -1,0 +1,14 @@
+## A full Disk under the default corners and a checker map, for the closing column's own s and t. Registered in tests/diceweldrender_test.cpp, zbuffer only.
+Display "diceweld_texture.tif" "file" "rgba"
+Format 200 200 1
+Projection "perspective" "fov" [90]
+Clipping 0.5 50
+Translate 0 0 5
+WorldBegin
+LightSource "ambientlight" 1 "intensity" [0.3]
+Sides 2
+Color [1 1 1]
+Surface "paintedplastic" "Ka" [1.0] "Kd" [0.0] "Ks" [0.0]
+	"texturename" ["checker_texture.tif"]
+Disk 0 1 360
+WorldEnd

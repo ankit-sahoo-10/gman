@@ -5257,3 +5257,51 @@ set_tests_properties(parametricedges PROPERTIES
   ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
   LABELS unit
   TIMEOUT 30)
+
+# The z-buffer's dicer gives every vertex a parametric surface closes or collapses onto one position, bit for bit,
+# and keeps every face normal valid on a collapsed edge. See tests/diceweld_test.cpp.
+add_executable(gman_diceweld diceweld_test.cpp)
+target_link_libraries(gman_diceweld PRIVATE gman gman_raster)
+
+add_test(NAME diceweld COMMAND gman_diceweld)
+set_tests_properties(diceweld PROPERTIES
+  ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+  LABELS unit
+  TIMEOUT 30)
+
+# A transparent full quadric before a red opaque quad composites once across its seam and its poles, under the
+# z-buffer and the ray tracer, and the closing column of a disk keeps its own texture coordinate. See
+# tests/diceweldrender_test.cpp.
+add_executable(gman_diceweldrender diceweldrender_test.cpp)
+target_link_libraries(gman_diceweldrender PRIVATE gman TIFF::TIFF)
+add_dependencies(gman_diceweldrender gman_matte gman_paintedplastic gman_zbuffer)
+
+set(GMAN_DICEWELDRENDER_ZBUFFER_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/diceweldrender-zbuffer-run")
+file(MAKE_DIRECTORY "${GMAN_DICEWELDRENDER_ZBUFFER_WORKDIR}")
+
+add_test(NAME diceweldrender_zbuffer
+  COMMAND gman_diceweldrender $<TARGET_FILE:gman_cli>
+                              "${CMAKE_CURRENT_SOURCE_DIR}/rib"
+                              gmanzbuffer sphere disk paraboloid pole texture
+  WORKING_DIRECTORY "${GMAN_DICEWELDRENDER_ZBUFFER_WORKDIR}")
+set_tests_properties(diceweldrender_zbuffer PROPERTIES
+  ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+  LABELS render
+  TIMEOUT 30)
+
+if(GMAN_BUILD_RAYTRACER)
+  add_dependencies(gman_diceweldrender gman_raytracer)
+
+  set(GMAN_DICEWELDRENDER_RAYTRACER_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/diceweldrender-raytracer-run")
+  file(MAKE_DIRECTORY "${GMAN_DICEWELDRENDER_RAYTRACER_WORKDIR}")
+
+  add_test(NAME diceweldrender_raytracer
+    COMMAND gman_diceweldrender $<TARGET_FILE:gman_cli>
+                                "${CMAKE_CURRENT_SOURCE_DIR}/rib"
+                                gmanraytracer sphere disk paraboloid
+    WORKING_DIRECTORY "${GMAN_DICEWELDRENDER_RAYTRACER_WORKDIR}")
+  set_tests_properties(diceweldrender_raytracer PROPERTIES
+    ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+    LABELS render
+    TIMEOUT 30)
+endif()
